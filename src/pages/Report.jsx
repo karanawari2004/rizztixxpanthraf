@@ -5,6 +5,20 @@ import { jsPDF } from "jspdf";
 
 import "./Report.css";
 
+// =====================================
+// PDF SETTINGS
+// =====================================
+
+// Minimum margin around the report on the A4 page, in millimetres.
+const PDF_PAGE_MARGIN_MM = 10;
+
+// Standard CSS pixels to millimetres conversion (96 DPI).
+const CSS_PX_TO_MM = 25.4 / 96;
+
+// Sharpness of the PDF. 4 = about 380 dpi (sharp text).
+// Use 3 if the download is slow on an old phone.
+const PDF_QUALITY_SCALE = 4;
+
 export default function Report({ onLogout }) {
   const location = useLocation();
   const navigate = useNavigate();
@@ -81,30 +95,84 @@ export default function Report({ onLogout }) {
         });
       });
 
+      // Use the main report page's .payslip width from Report.css
+      // so any page width change automatically applies to the PDF.
+      const computedStyle = window.getComputedStyle(reportElement);
+      const cssMaxWidth = parseFloat(computedStyle.maxWidth);
+      const renderedWidth = reportElement.getBoundingClientRect().width;
+      const reportWidthPx =
+        window.innerWidth > 520 && renderedWidth > 0
+          ? renderedWidth
+          : Number.isFinite(cssMaxWidth) && cssMaxWidth > 0
+            ? cssMaxWidth
+            : renderedWidth;
+
+      // Always capture the desktop layout at the page's configured width,
+      // even when downloading from a phone. High scale = sharp text.
       const canvas = await html2canvas(reportElement, {
-        scale: 2,
+        scale: PDF_QUALITY_SCALE,
         useCORS: true,
         backgroundColor: "#ffffff",
+        logging: false,
+        windowWidth: 1200,
+        onclone: (clonedDocument) => {
+          const clonedPayslip = clonedDocument.querySelector(".payslip");
+
+          if (clonedPayslip && reportWidthPx > 0) {
+            clonedPayslip.style.width = `${reportWidthPx}px`;
+            clonedPayslip.style.maxWidth = `${reportWidthPx}px`;
+          }
+        },
       });
 
+      if (!canvas.width || !canvas.height) {
+        throw new Error("Captured report canvas is empty");
+      }
+
+      // PNG is lossless, so the text stays sharp (no JPEG blur).
       const imageData = canvas.toDataURL("image/png");
 
-      const pdf = new jsPDF("p", "mm", "a4");
+      const pdf = new jsPDF({
+        orientation: "portrait",
+        unit: "mm",
+        format: "a4",
+        compress: true,
+      });
 
       const pageWidth = pdf.internal.pageSize.getWidth();
       const pageHeight = pdf.internal.pageSize.getHeight();
 
-      const imageHeight = (canvas.height * pageWidth) / canvas.width;
+      // Convert the captured main report page width & height to millimetres,
+      // then scale down proportionally only if needed so it always fits on 1 page.
+      const capturedWidthPx = canvas.width / PDF_QUALITY_SCALE;
+      const capturedHeightPx = canvas.height / PDF_QUALITY_SCALE;
 
-      const finalHeight = Math.min(imageHeight, pageHeight);
+      const desiredWidthMm = capturedWidthPx * CSS_PX_TO_MM;
+      const desiredHeightMm = capturedHeightPx * CSS_PX_TO_MM;
+
+      const maxContentWidth = pageWidth - PDF_PAGE_MARGIN_MM * 2;
+      const maxContentHeight = pageHeight - PDF_PAGE_MARGIN_MM * 2;
+
+      const fitScale = Math.min(
+        1,
+        maxContentWidth / desiredWidthMm,
+        maxContentHeight / desiredHeightMm
+      );
+
+      const contentWidth = desiredWidthMm * fitScale;
+      const contentHeight = desiredHeightMm * fitScale;
+
+      const x = (pageWidth - contentWidth) / 2;
 
       pdf.addImage(
         imageData,
         "PNG",
-        0,
-        0,
-        pageWidth,
-        finalHeight
+        x,
+        PDF_PAGE_MARGIN_MM,
+        contentWidth,
+        contentHeight,
+        undefined,
+        "FAST"
       );
 
       // =====================================
@@ -389,13 +457,7 @@ export default function Report({ onLogout }) {
               <td className="report-label">
                 BREAKAGE
 
-                <small
-                  style={{
-                    fontSize: "8px",
-                    fontWeight: "400",
-                    marginLeft: "4px",
-                  }}
-                >
+                <small className="payslip-formula">
                   (TOPUPS - SALES - ACTIVATION AMOUNT)
                 </small>
               </td>
@@ -535,13 +597,7 @@ export default function Report({ onLogout }) {
               <td className="report-label">
                 LICENCE FEE ({licenceFeeRate ?? 0}%)
 
-                <small
-                  style={{
-                    fontSize: "8px",
-                    fontWeight: "400",
-                    marginLeft: "4px",
-                  }}
-                >
+                <small className="payslip-formula">
                   (TOPUPS × {licenceFeeRate ?? 0}%)
                 </small>
               </td>
