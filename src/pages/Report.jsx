@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import html2canvas from "html2canvas";
 import { jsPDF } from "jspdf";
 
+import paynthraLogo from "../assets/paynthraimg.png";
 import "./Report.css";
 
 // =====================================
@@ -363,17 +364,11 @@ export default function Report({ onLogout }) {
 
         <div className="payslip-brand">
 
-          <div className="atomx-text-logo">
-
-            <span className="atomx-name">
-              PayNthra
-            </span>
-
-            <span className="atomx-highlight">
-              atomx
-            </span>
-
-          </div>
+          <img
+            src={paynthraLogo}
+            alt="PayNthra"
+            className="payslip-logo"
+          />
 
         </div>
 

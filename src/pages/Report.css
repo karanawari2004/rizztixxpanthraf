@@ -94,33 +94,15 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  margin: 0 0 2px;
-  line-height: 1;
+  margin: 0 0 6px;
 }
 
-.atomx-text-logo {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+.payslip-logo {
+  display: block;
+  width: auto;
   max-width: 100%;
-  font-family: Arial, Helvetica, sans-serif;
-  font-size: 28px;
-  font-weight: 800;
-  letter-spacing: -1px;
-  line-height: 1.2;
-  white-space: nowrap;
-}
-
-/* PayNthra blue text */
-
-.atomx-name {
-  color: #174ea6;
-}
-
-/* Hide atomx text */
-
-.atomx-highlight {
-  display: none;
+  height: 68px;
+  object-fit: contain;
 }
 
 /* =====================================
@@ -373,8 +355,8 @@
     overflow: hidden;
   }
 
-  .atomx-text-logo {
-    font-size: 24px;
+  .payslip-logo {
+    height: 58px;
   }
 
   .payslip-heading h2 {
@@ -459,8 +441,8 @@
     padding: 12px 6px 10px;
   }
 
-  .atomx-text-logo {
-    font-size: 22px;
+  .payslip-logo {
+    height: 52px;
   }
 
   .payslip-table {
@@ -529,8 +511,8 @@
     print-color-adjust: exact;
   }
 
-  .atomx-name {
-    color: #174ea6 !important;
+  .payslip-logo {
+    height: 68px;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
