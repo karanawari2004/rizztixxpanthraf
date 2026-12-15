@@ -16,14 +16,8 @@ function AppRoutes() {
   useEffect(() => {
     let isActive = true;
 
-    const timeoutId = window.setTimeout(() => {
-      if (isActive) {
-        setIsCheckingSession(false);
-      }
-    }, 1000);
-
     api
-      .get("/session")
+      .get("/session", { timeout: 15000 })
       .then(({ data }) => {
         if (isActive) {
           setUser(data.user);
@@ -41,8 +35,6 @@ function AppRoutes() {
         }
       })
       .finally(() => {
-        window.clearTimeout(timeoutId);
-
         if (isActive) {
           setIsCheckingSession(false);
         }
@@ -50,7 +42,6 @@ function AppRoutes() {
 
     return () => {
       isActive = false;
-      window.clearTimeout(timeoutId);
     };
   }, []);
 
