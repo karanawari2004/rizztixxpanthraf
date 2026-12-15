@@ -1,4 +1,3 @@
-
 import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../api";
@@ -30,6 +29,8 @@ export default function Admin({
   const [cash, setCash] = useState("");
   const [upi, setUpi] = useState("");
 
+  // NEW FIELD: POS Wallet (Handover) - display only, not part of calculations
+  const [posWallet, setPosWallet] = useState("");
 
   const [coverAmount, setCoverAmount] = useState("");
   const [updateAmount, setUpdateAmount] = useState("");
@@ -61,7 +62,6 @@ export default function Admin({
   const [accountSaving, setAccountSaving] = useState(false);
   const [accountNotice, setAccountNotice] = useState(null);
 
-  
   const handleAddClub = () => {
     navigate("/add-club");
   };
@@ -123,7 +123,6 @@ export default function Admin({
     }
   };
 
-
   const fetchClubs = useCallback(async () => {
     try {
       setClubsLoading(true);
@@ -160,7 +159,6 @@ export default function Admin({
     fetchClubs();
   }, [fetchClubs]);
 
-  
   const handleClubChange = (e) => {
     const selectedClubName = e.target.value;
 
@@ -183,7 +181,6 @@ export default function Admin({
     }
   };
 
-  
   const handleLogout = () => {
     if (onLogout) {
       onLogout();
@@ -196,7 +193,6 @@ export default function Admin({
     navigate("/", { replace: true });
   };
 
-  
   const fetchHistory = useCallback(async () => {
     try {
       setHistoryLoading(true);
@@ -242,7 +238,6 @@ export default function Admin({
     fetchHistory();
   }, [fetchHistory]);
 
-  
   const resetForm = () => {
     setEditingId(null);
     setClubName("");
@@ -258,8 +253,8 @@ export default function Admin({
     setCard("");
     setCash("");
     setUpi("");
+    setPosWallet("");
 
-    
     setCoverAmount("");
     setUpdateAmount("");
 
@@ -273,7 +268,6 @@ export default function Admin({
     setGstRate("");
   };
 
-  
   const handleSubmit = async (e) => {
     e.preventDefault();
 
@@ -325,7 +319,9 @@ export default function Admin({
       cash: Number(cash || 0),
       upi: Number(upi || 0),
 
-      // NEW FIELDS
+      // NEW FIELD
+      posWallet: Number(posWallet || 0),
+
       coverAmount: Number(coverAmount || 0),
       updateAmount: Number(updateAmount || 0),
 
@@ -425,7 +421,6 @@ export default function Admin({
     }
   };
 
-
   const formatDate = (date) => {
     if (!date) return "-";
 
@@ -456,7 +451,6 @@ export default function Admin({
     });
   };
 
-  
   const handleView = async (id) => {
     if (!id) {
       alert("Report ID is missing.");
@@ -496,7 +490,6 @@ export default function Admin({
     }
   };
 
-  
   const handleEdit = async (id) => {
     if (!id) {
       alert("Report ID is missing.");
@@ -528,7 +521,9 @@ export default function Admin({
       setCash(String(report.cash ?? ""));
       setUpi(String(report.upi ?? ""));
 
-      // NEW FIELDS
+      // NEW FIELD
+      setPosWallet(String(report.posWallet ?? ""));
+
       setCoverAmount(String(report.coverAmount ?? ""));
       setUpdateAmount(String(report.updateAmount ?? ""));
 
@@ -546,7 +541,6 @@ export default function Admin({
     }
   };
 
-  
   const handleDelete = async (id) => {
     const confirmed = window.confirm(
       "Are you sure you want to delete this report?"
@@ -621,6 +615,7 @@ export default function Admin({
       card: card || "0",
       cash: cash || "0",
       upi: upi || "0",
+      posWallet: posWallet || "0",
       coverAmount: coverAmount || "0",
       updateAmount: updateAmount || "0",
       activations: activations || "0",
@@ -803,7 +798,6 @@ export default function Admin({
         <form id="admin-report-form" className="admin-form" onSubmit={handleSubmit}>
           <h2>{editingId ? "Update Club Report" : "Create Club Report"}</h2>
 
-        
           <div className="form-group">
             <label htmlFor="clubName">Club Name</label>
 
@@ -832,7 +826,6 @@ export default function Admin({
             )}
           </div>
 
-          
           <div className="form-group">
             <label htmlFor="eventId">Event ID</label>
 
@@ -979,7 +972,21 @@ export default function Admin({
             />
           </div>
 
-          
+          {/* NEW FIELD: POS Wallet (Handover) */}
+          <div className="form-group">
+            <label htmlFor="posWallet">POS Wallet (Handover)</label>
+
+            <input
+              type="number"
+              id="posWallet"
+              min="0"
+              step="0.01"
+              value={posWallet}
+              onChange={(e) => setPosWallet(e.target.value)}
+              placeholder="Enter POS wallet amount"
+            />
+          </div>
+
           <div className="form-group">
             <label htmlFor="coverAmount">Cover Amount</label>
 
@@ -994,7 +1001,6 @@ export default function Admin({
             />
           </div>
 
-          
           <div className="form-group">
             <label htmlFor="updateAmount">Update Amount</label>
 
@@ -1354,6 +1360,12 @@ export default function Admin({
                     <tr><td className="report-label">COVER (HANDOVER)</td><td className="report-amount">{previewMoney(previewData.coverAmount)}</td></tr>
                   )}
                   <tr><td className="report-label">UPI</td><td className="report-amount">{previewMoney(previewData.upi)}</td></tr>
+
+                  {/* NEW ROW: POS WALLET (HANDOVER) - only shown when entered, just below UPI */}
+                  {Number(previewData.posWallet) > 0 && (
+                    <tr><td className="report-label">POS WALLET (HANDOVER)</td><td className="report-amount">{previewMoney(previewData.posWallet)}</td></tr>
+                  )}
+
                   {Number(previewData.updateAmount) > 0 && (
                     <tr><td className="report-label">UPDATE AMOUNT</td><td className="report-amount">{previewMoney(previewData.updateAmount)}</td></tr>
                   )}

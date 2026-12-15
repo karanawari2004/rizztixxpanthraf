@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import html2canvas from "html2canvas";
@@ -204,6 +203,9 @@ export default function Report({ onLogout }) {
     card,
     cash,
     upi,
+
+    // NEW FIELD
+    posWallet,
 
     coverAmount,
     updateAmount,
@@ -461,6 +463,20 @@ export default function Report({ onLogout }) {
                 {formatMoney(upi)}
               </td>
             </tr>
+
+            {/* POS WALLET (HANDOVER) - shown only when entered, just below UPI */}
+
+            {Number(posWallet) > 0 && (
+              <tr>
+                <td className="report-label">
+                  POS WALLET (HANDOVER)
+                </td>
+
+                <td className="report-amount">
+                  {formatMoney(posWallet)}
+                </td>
+              </tr>
+            )}
 
             {Number(updateAmount) > 0 && (
               <tr>
