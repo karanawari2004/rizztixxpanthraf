@@ -6,32 +6,24 @@ import { jsPDF } from "jspdf";
 import paynthraLogo from "../assets/paynthraimg.png";
 import "./Report.css";
 
-// =====================================
-// PDF SETTINGS
-// =====================================
 
-// Minimum margin around the report on the A4 page, in millimetres.
 const PDF_PAGE_MARGIN_MM = 10;
 
-// Standard CSS pixels to millimetres conversion (96 DPI).
+
 const CSS_PX_TO_MM = 25.4 / 96;
 
-// Sharpness of the PDF. 4 = about 380 dpi (sharp text).
-// Use 3 if the download is slow on an old phone.
+
 const PDF_QUALITY_SCALE = 4;
 
-// Label of the manual charge row (shown just below MANPOWER).
+
 const EXTRA_CHARGE_TITLE = "MDR BANK CHARGES";
 
-// true  = the manual amount is added to the invoice SUB TOTAL, GST,
-//         invoice TOTAL and reduces PAYABLE.
-// false = the manual amount is only displayed and no total changes.
+
 const INCLUDE_EXTRA_IN_TOTALS = true;
 
 const round2 = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
 
-// Reads the first number found inside any text.
-// "125.5" -> 125.5 | "ASD 125.5" -> 125.5 | "ASD" -> 0
+
 const parseAmount = (raw) => {
   const match = String(raw ?? "")
     .replace(/,/g, "")
@@ -40,7 +32,7 @@ const parseAmount = (raw) => {
   return match ? Number(match[0]) : 0;
 };
 
-// true when the text is only a number, e.g. "1.75"
+
 const isPlainNumber = (raw) => /^\d+(\.\d+)?$/.test(String(raw ?? "").trim());
 
 // Waits for React to paint the latest state.
@@ -55,20 +47,18 @@ export default function Report({ onLogout }) {
   const location = useLocation();
   const navigate = useNavigate();
 
-  // Get report directly from backend response
+  
   const report = location.state?.report;
 
   const [downloading, setDownloading] = useState(false);
   const [downloadDateTime, setDownloadDateTime] = useState(null);
 
-  // Manual charge row (below MANPOWER)
+  
   const [extraEditing, setExtraEditing] = useState(false);
   const [extraRateInput, setExtraRateInput] = useState(""); // LEFT box (any text / digits)
   const [extraAmountInput, setExtraAmountInput] = useState(""); // RIGHT box (any text / digits)
 
-  // =====================================
-  // FORMAT FUNCTIONS
-  // =====================================
+  
 
   const formatMoney = (value) => {
     return `₹${Number(value ?? 0).toLocaleString("en-IN", {
@@ -101,11 +91,7 @@ export default function Report({ onLogout }) {
     });
   };
 
-  // =====================================
-  // MANUAL CHARGE INPUT HANDLERS
-  // =====================================
-
-  // Both boxes accept digits, decimals, letters and any other text.
+  
   const handleExtraRateChange = (e) => {
     setExtraRateInput(e.target.value);
   };
@@ -114,7 +100,7 @@ export default function Report({ onLogout }) {
     setExtraAmountInput(e.target.value);
   };
 
-  // Enter key closes the input boxes so only the values remain.
+  
   const handleExtraKeyDown = (e) => {
     if (e.key === "Enter") {
       e.preventDefault();
@@ -122,20 +108,16 @@ export default function Report({ onLogout }) {
     }
   };
 
-  // =====================================
-  // PRINT REPORT
-  // =====================================
+  
 
   const handlePrint = async () => {
-    // Make sure the input boxes are closed before printing.
+    
     setExtraEditing(false);
     await waitForPaint();
     window.print();
   };
 
-  // =====================================
-  // DOWNLOAD PDF
-  // =====================================
+  
 
   const handleDownloadPDF = async () => {
     const reportElement = document.querySelector(".payslip");
@@ -145,14 +127,14 @@ export default function Report({ onLogout }) {
     try {
       setDownloading(true);
 
-      // Set current download date and time
+      
       const currentDateTime = new Date();
       setDownloadDateTime(currentDateTime);
 
-      // Close the input boxes so the PDF shows only values
+      
       setExtraEditing(false);
 
-      // Wait for React to update the footer and the manual row
+      
       await waitForPaint();
 
       // Use the main report page's .payslip width from Report.css
@@ -182,6 +164,12 @@ export default function Report({ onLogout }) {
             clonedPayslip.style.width = `${reportWidthPx}px`;
             clonedPayslip.style.maxWidth = `${reportWidthPx}px`;
           }
+
+          // Safety: the empty "(click to add)" row and the edit boxes
+          // must never appear in the PDF.
+          clonedDocument
+            .querySelectorAll(".extra-add-row, .extra-edit-row")
+            .forEach((el) => el.remove());
         },
       });
 
@@ -235,11 +223,7 @@ export default function Report({ onLogout }) {
         "FAST"
       );
 
-      // =====================================
-      // PDF TITLE AND METADATA
-      // =====================================
-
-      // Payable shown in the PDF (includes the manual charge if enabled)
+      
       const extraForPdf = INCLUDE_EXTRA_IN_TOTALS
         ? round2(parseAmount(extraAmountInput))
         : 0;
@@ -268,9 +252,7 @@ export default function Report({ onLogout }) {
         creator: "PayNthra Club Management",
       });
 
-      // =====================================
-      // DYNAMIC PDF FILE NAME
-      // =====================================
+      
 
       const safeClubName = String(club)
         .replace(/[<>:"/\\|?*]/g, "-")
@@ -290,9 +272,7 @@ export default function Report({ onLogout }) {
     }
   };
 
-  // =====================================
-  // LOGOUT
-  // =====================================
+  
 
   const handleLogout = () => {
     if (onLogout) {
@@ -302,9 +282,7 @@ export default function Report({ onLogout }) {
     }
   };
 
-  // =====================================
-  // REPORT NOT FOUND
-  // =====================================
+  
 
   if (!report) {
     return (
@@ -318,9 +296,7 @@ export default function Report({ onLogout }) {
     );
   }
 
-  // =====================================
-  // BACKEND REPORT VALUES
-  // =====================================
+  
 
   const {
     clubName,
@@ -372,29 +348,31 @@ export default function Report({ onLogout }) {
       ? `${formatDate(eventDate)} - ${formatDate(eventEndDate)}`
       : formatDate(eventDate);
 
-  // =====================================
-  // MANUAL CHARGE VALUES
-  // =====================================
+  
 
   const leftText = extraRateInput.trim();
   const rightText = extraAmountInput.trim();
 
-  // LEFT box: shown only as a note next to CARD (no calculation).
-  // A plain number gets a % sign, any other text is shown as typed.
+  
   const leftLabel = isPlainNumber(leftText) ? `${leftText}%` : leftText;
 
-  // RIGHT box: the first number inside the text is used in the totals.
+  
   const extraAmount = round2(parseAmount(rightText));
 
-  // Show the row when something is typed in either box.
+  
   const hasExtra = leftText !== "" || rightText !== "";
 
-  // Small text under the label, e.g. "1.75% of ₹125.00" or "ASD of ₹125.00"
-  const extraFormula = leftLabel !== "" ? `${leftLabel} of ${formatMoney(card)}` : "";
 
-  // Right side value: money when a number exists, otherwise the typed text.
+  const extraFormula =
+    leftLabel !== "" ? `${leftLabel} of ${formatMoney(card)}` : "";
+
+  
   const extraDisplayValue =
-    extraAmount > 0 ? formatMoney(extraAmount) : rightText !== "" ? rightText : "-";
+    extraAmount > 0
+      ? formatMoney(extraAmount)
+      : rightText !== ""
+        ? rightText
+        : "-";
 
   const extraInTotals = INCLUDE_EXTRA_IN_TOTALS ? extraAmount : 0;
   const extraGst = extraInTotals * (Number(gstRate ?? 18) / 100);
@@ -408,12 +386,20 @@ export default function Report({ onLogout }) {
     Number(payable ?? 0) - extraInTotals - extraGst
   );
 
-  // =====================================
-  // RENDER REPORT
-  // =====================================
+  
 
   return (
     <div className="report-page">
+      {/* Hides the empty "(click to add)" row and the edit boxes when printing */}
+      <style>{`
+        @media print {
+          .extra-add-row,
+          .extra-edit-row {
+            display: none !important;
+          }
+        }
+      `}</style>
+
       {/* HEADER */}
 
       <div className="report-header">
@@ -632,18 +618,7 @@ export default function Report({ onLogout }) {
               <td className="report-amount">{formatMoney(manpowerAmount)}</td>
             </tr>
 
-            {/* ===================================================
-                MANUAL CHARGE ROW (just below MANPOWER)
-
-                - Click the row to open the two boxes (no Edit button).
-                - LEFT box  : any text or digits (e.g. 1.75 or ASD).
-                              Shown only as a note next to CARD.
-                - RIGHT box : any text or digits (e.g. 125.5 or ASD 125.5).
-                              The first number inside it is used in totals.
-                - Done / Enter -> boxes close, only the values remain.
-                - Click the row again any time to edit again.
-                - Boxes and the empty row never appear in PDF / print.
-            =================================================== */}
+           
 
             {extraEditing ? (
               <tr className="extra-edit-row" data-html2canvas-ignore="true">
