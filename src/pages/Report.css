@@ -223,7 +223,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Small formula text under a label (BREAKAGE, LICENCE FEE) */
+/* Small formula text under a label (BREAKAGE, LICENCE FEE, MDR note) */
 
 .payslip-formula {
   display: block;
@@ -246,6 +246,101 @@
 .payslip-table .payable-row td {
   background: #a6a6a6;
   font-weight: 700;
+}
+
+/* =====================================
+   MANUAL CHARGE ROW (below MANPOWER)
+
+   These controls are screen-only. They are removed
+   from the PDF (data-html2canvas-ignore) and hidden
+   in print, so the report shows only the values.
+===================================== */
+
+/* Small input boxes */
+
+.payslip-table .extra-input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  margin: 4px 0 0;
+  padding: 5px 6px;
+  border: 1px solid #8a96a8;
+  border-radius: 4px;
+  background: #fff;
+  color: #222;
+  font: 400 12px Arial, Helvetica, sans-serif;
+  line-height: 1.2;
+  outline: none;
+}
+
+.payslip-table .extra-input:focus {
+  border-color: #17365d;
+  box-shadow: 0 0 0 2px rgba(23, 54, 93, 0.15);
+}
+
+.payslip-table .extra-input::placeholder {
+  color: #9aa3b0;
+  font-size: 11px;
+}
+
+.payslip-table .extra-amount-input {
+  margin: 0 0 6px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Small buttons: Done / Edit / + Add */
+
+.payslip-table .extra-done-btn,
+.payslip-table .extra-edit-link,
+.payslip-table .extra-add-btn {
+  font-family: Arial, Helvetica, sans-serif;
+  cursor: pointer;
+}
+
+.payslip-table .extra-done-btn {
+  padding: 5px 12px;
+  border: 1px solid #17365d;
+  border-radius: 4px;
+  background: #17365d;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.payslip-table .extra-done-btn:hover {
+  background: #244b78;
+}
+
+.payslip-table .extra-edit-link {
+  display: block;
+  margin: 3px 0 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #17365d;
+  font-size: 10px;
+  text-decoration: underline;
+}
+
+.payslip-table .extra-add-row td {
+  padding: 5px 8px;
+  text-align: center;
+}
+
+.payslip-table .extra-add-btn {
+  padding: 5px 10px;
+  border: 1px dashed #8a96a8;
+  border-radius: 4px;
+  background: #f6f8fb;
+  color: #17365d;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.payslip-table .extra-add-btn:hover {
+  background: #eaf0f8;
 }
 
 /* =====================================
@@ -392,6 +487,15 @@
     font-size: 8px;
   }
 
+  .payslip-table .extra-input {
+    padding: 5px 4px;
+    font-size: 11px;
+  }
+
+  .payslip-table .extra-input::placeholder {
+    font-size: 9px;
+  }
+
   .report-description {
     font-size: 8px;
   }
@@ -458,6 +562,10 @@
     font-size: 7px;
   }
 
+  .payslip-table .extra-input {
+    font-size: 10px;
+  }
+
   .report-description {
     font-size: 7px;
   }
@@ -496,6 +604,15 @@
 
   .report-header,
   .report-bottom-actions {
+    display: none !important;
+  }
+
+  /* Manual charge controls never appear on paper */
+  .extra-edit-row,
+  .extra-add-row,
+  .extra-edit-link,
+  .extra-input,
+  .extra-done-btn {
     display: none !important;
   }
 
