@@ -1371,8 +1371,8 @@ export default function Admin({
             <div className="payslip preview-payslip">
               <div className="payslip-brand">
                 <div className="atomx-text-logo">
-                  <span className="atomx-name">PayNthra</span>
-                  <span className="atomx-highlight">atomx</span>
+                  {/* <span className="atomx-name">PayNthra</span>
+                  <span className="atomx-highlight">atomx</span> */}
                 </div>
               </div>
 
