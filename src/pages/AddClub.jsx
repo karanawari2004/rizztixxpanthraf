@@ -10,6 +10,7 @@ export default function AddClub() {
   const [licenceFee, setLicenceFee] = useState("");
   const [activationRate, setActivationRate] = useState("");
   const [manPowerRate, setManPowerRate] = useState("");
+  const [supervisorRate, setSupervisorRate] = useState("");
   const [gstRate, setGstRate] = useState("");
 
   const [clubs, setClubs] = useState([]);
@@ -20,16 +21,15 @@ export default function AddClub() {
   const [editingId, setEditingId] = useState(null);
   const [error, setError] = useState("");
 
-  
   const resetForm = () => {
     setEditingId(null);
     setClubName("");
     setLicenceFee("");
     setActivationRate("");
     setManPowerRate("");
+    setSupervisorRate("");
     setGstRate("");
   };
-
 
   const fetchClubs = useCallback(async () => {
     try {
@@ -58,7 +58,6 @@ export default function AddClub() {
     fetchClubs();
   }, [fetchClubs]);
 
-  
   const handleSubmit = async (e) => {
     e.preventDefault();
 
@@ -67,6 +66,7 @@ export default function AddClub() {
       licenceFee === "" ||
       activationRate === "" ||
       manPowerRate === "" ||
+      supervisorRate === "" ||
       gstRate === ""
     ) {
       alert("Please fill in all fields.");
@@ -76,10 +76,11 @@ export default function AddClub() {
     const licence = Number(licenceFee);
     const activation = Number(activationRate);
     const manpower = Number(manPowerRate);
+    const supervisor = Number(supervisorRate);
     const gst = Number(gstRate);
 
     if (
-      [licence, activation, manpower, gst].some(
+      [licence, activation, manpower, supervisor, gst].some(
         (value) => !Number.isFinite(value) || value < 0
       )
     ) {
@@ -97,6 +98,7 @@ export default function AddClub() {
       licenceFee: licence,
       activationRate: activation,
       manPowerRate: manpower,
+      supervisorRate: supervisor,
       gstRate: gst,
     };
 
@@ -109,10 +111,8 @@ export default function AddClub() {
       let response;
 
       if (isEditing) {
-        
         response = await api.put(`/clubs/${editingId}`, clubData);
       } else {
-      
         response = await api.post("/clubs", clubData);
       }
 
@@ -140,7 +140,6 @@ export default function AddClub() {
     }
   };
 
-  
   const handleEdit = (club) => {
     setEditingId(club._id);
 
@@ -148,6 +147,7 @@ export default function AddClub() {
     setLicenceFee(String(club.licenceFee ?? ""));
     setActivationRate(String(club.activationRate ?? ""));
     setManPowerRate(String(club.manPowerRate ?? ""));
+    setSupervisorRate(String(club.supervisorRate ?? ""));
     setGstRate(String(club.gstRate ?? ""));
 
     window.scrollTo({
@@ -156,7 +156,6 @@ export default function AddClub() {
     });
   };
 
-  
   const handleDelete = async (id, name) => {
     const confirmed = window.confirm(
       `Are you sure you want to delete "${name}"?`
@@ -198,7 +197,6 @@ export default function AddClub() {
   return (
     <div className="add-club-page">
       <div className="add-club-card">
-
         <h1>{editingId ? "Update Club" : "Add New Club"}</h1>
 
         <p>
@@ -207,9 +205,7 @@ export default function AddClub() {
             : "Enter the details of your new club."}
         </p>
 
-        
         <form onSubmit={handleSubmit}>
-
           <div className="form-group">
             <label htmlFor="clubName">Club Name</label>
 
@@ -270,6 +266,21 @@ export default function AddClub() {
           </div>
 
           <div className="form-group">
+            <label htmlFor="supervisorRate">Supervisor Rate</label>
+
+            <input
+              id="supervisorRate"
+              type="number"
+              placeholder="Enter supervisor rate"
+              value={supervisorRate}
+              onChange={(e) => setSupervisorRate(e.target.value)}
+              min="0"
+              step="any"
+              required
+            />
+          </div>
+
+          <div className="form-group">
             <label htmlFor="gstRate">GST (%)</label>
 
             <input
@@ -285,9 +296,7 @@ export default function AddClub() {
             />
           </div>
 
-          
           <div className="add-club-actions">
-
             <button
               type="submit"
               className="add-club-save"
@@ -320,13 +329,10 @@ export default function AddClub() {
             >
               Back to Admin
             </button>
-
           </div>
         </form>
 
-        
         <div className="club-list-section">
-
           <h2>Club List</h2>
 
           {error && <p className="club-error">{error}</p>}
@@ -336,17 +342,15 @@ export default function AddClub() {
           ) : clubs.length === 0 ? (
             <p>No clubs found.</p>
           ) : (
-
             <div className="club-table-wrapper">
-
               <table className="club-table">
-
                 <thead>
                   <tr>
                     <th>Club Name</th>
                     <th>Licence Fee (%)</th>
                     <th>Activation Rate</th>
                     <th>Manpower Rate</th>
+                    <th>Supervisor Rate</th>
                     <th>GST (%)</th>
                     <th>Update</th>
                     <th>Delete</th>
@@ -354,11 +358,8 @@ export default function AddClub() {
                 </thead>
 
                 <tbody>
-
                   {clubs.map((club) => (
-
                     <tr key={club._id}>
-
                       <td>{club.clubName}</td>
 
                       <td>{club.licenceFee}%</td>
@@ -366,6 +367,8 @@ export default function AddClub() {
                       <td>{club.activationRate}</td>
 
                       <td>{club.manPowerRate}</td>
+
+                      <td>{club.supervisorRate ?? "-"}</td>
 
                       <td>{club.gstRate}%</td>
 
@@ -398,20 +401,13 @@ export default function AddClub() {
                             : "Delete"}
                         </button>
                       </td>
-
                     </tr>
-
                   ))}
-
                 </tbody>
-
               </table>
-
             </div>
           )}
-
         </div>
-
       </div>
     </div>
   );

@@ -6,23 +6,22 @@ import { jsPDF } from "jspdf";
 import paynthraLogo from "../assets/paynthraimg.png";
 import "./Report.css";
 
-
 const PDF_PAGE_MARGIN_MM = 10;
-
 
 const CSS_PX_TO_MM = 25.4 / 96;
 
-
 const PDF_QUALITY_SCALE = 4;
-
 
 const EXTRA_CHARGE_TITLE = "MDR BANK CHARGES";
 
-
 const INCLUDE_EXTRA_IN_TOTALS = true;
 
-const round2 = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
+// true  = the SUPERVISOR row is always shown just below MANPOWER
+//         (even when the quantity is 0, e.g. reports saved before the field existed).
+// false = the row is shown only when a supervisor quantity was entered.
+const SHOW_SUPERVISOR_ALWAYS = true;
 
+const round2 = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
 
 const parseAmount = (raw) => {
   const match = String(raw ?? "")
@@ -31,7 +30,6 @@ const parseAmount = (raw) => {
 
   return match ? Number(match[0]) : 0;
 };
-
 
 const isPlainNumber = (raw) => /^\d+(\.\d+)?$/.test(String(raw ?? "").trim());
 
@@ -47,18 +45,14 @@ export default function Report({ onLogout }) {
   const location = useLocation();
   const navigate = useNavigate();
 
-  
   const report = location.state?.report;
 
   const [downloading, setDownloading] = useState(false);
   const [downloadDateTime, setDownloadDateTime] = useState(null);
 
-  
   const [extraEditing, setExtraEditing] = useState(false);
   const [extraRateInput, setExtraRateInput] = useState(""); // LEFT box (any text / digits)
   const [extraAmountInput, setExtraAmountInput] = useState(""); // RIGHT box (any text / digits)
-
-  
 
   const formatMoney = (value) => {
     return `₹${Number(value ?? 0).toLocaleString("en-IN", {
@@ -91,7 +85,6 @@ export default function Report({ onLogout }) {
     });
   };
 
-  
   const handleExtraRateChange = (e) => {
     setExtraRateInput(e.target.value);
   };
@@ -100,7 +93,6 @@ export default function Report({ onLogout }) {
     setExtraAmountInput(e.target.value);
   };
 
-  
   const handleExtraKeyDown = (e) => {
     if (e.key === "Enter") {
       e.preventDefault();
@@ -108,16 +100,11 @@ export default function Report({ onLogout }) {
     }
   };
 
-  
-
   const handlePrint = async () => {
-    
     setExtraEditing(false);
     await waitForPaint();
     window.print();
   };
-
-  
 
   const handleDownloadPDF = async () => {
     const reportElement = document.querySelector(".payslip");
@@ -127,14 +114,11 @@ export default function Report({ onLogout }) {
     try {
       setDownloading(true);
 
-      
       const currentDateTime = new Date();
       setDownloadDateTime(currentDateTime);
 
-      
       setExtraEditing(false);
 
-      
       await waitForPaint();
 
       // Use the main report page's .payslip width from Report.css
@@ -223,15 +207,8 @@ export default function Report({ onLogout }) {
         "FAST"
       );
 
-      
-      const extraForPdf = INCLUDE_EXTRA_IN_TOTALS
-        ? round2(parseAmount(extraAmountInput))
-        : 0;
-      const extraGstForPdf =
-        extraForPdf * (Number(report.gstRate ?? 18) / 100);
-      const finalPayable = round2(
-        Number(report.payable ?? 0) - extraForPdf - extraGstForPdf
-      );
+      // Same payable that is shown on the report (includes MDR + supervisor)
+      const finalPayable = displayPayable;
 
       const club = report.clubName || "Club";
       const eventStartDate = formatDate(report.eventDate);
@@ -252,8 +229,6 @@ export default function Report({ onLogout }) {
         creator: "PayNthra Club Management",
       });
 
-      
-
       const safeClubName = String(club)
         .replace(/[<>:"/\\|?*]/g, "-")
         .trim();
@@ -272,8 +247,6 @@ export default function Report({ onLogout }) {
     }
   };
 
-  
-
   const handleLogout = () => {
     if (onLogout) {
       onLogout();
@@ -281,8 +254,6 @@ export default function Report({ onLogout }) {
       navigate("/login");
     }
   };
-
-  
 
   if (!report) {
     return (
@@ -295,8 +266,6 @@ export default function Report({ onLogout }) {
       </div>
     );
   }
-
-  
 
   const {
     clubName,
@@ -326,6 +295,11 @@ export default function Report({ onLogout }) {
     manpowerRate,
     manpowerAmount,
 
+    // NEW FIELDS: Supervisor
+    supervisor,
+    supervisorRate,
+    supervisorAmount,
+
     breakage,
 
     licenceFeeRate,
@@ -348,25 +322,23 @@ export default function Report({ onLogout }) {
       ? `${formatDate(eventDate)} - ${formatDate(eventEndDate)}`
       : formatDate(eventDate);
 
-  
+  // Supervisor amount: use the saved value, or work it out from quantity × rate
+  const supervisorLineAmount =
+    supervisorAmount ??
+    round2(Number(supervisor ?? 0) * Number(supervisorRate ?? 0));
 
   const leftText = extraRateInput.trim();
   const rightText = extraAmountInput.trim();
 
-  
   const leftLabel = isPlainNumber(leftText) ? `${leftText}%` : leftText;
 
-  
   const extraAmount = round2(parseAmount(rightText));
 
-  
   const hasExtra = leftText !== "" || rightText !== "";
-
 
   const extraFormula =
     leftLabel !== "" ? `${leftLabel} of ${formatMoney(card)}` : "";
 
-  
   const extraDisplayValue =
     extraAmount > 0
       ? formatMoney(extraAmount)
@@ -374,19 +346,43 @@ export default function Report({ onLogout }) {
         ? rightText
         : "-";
 
-  const extraInTotals = INCLUDE_EXTRA_IN_TOTALS ? extraAmount : 0;
-  const extraGst = extraInTotals * (Number(gstRate ?? 18) / 100);
+  // ---------------------------------------------------
+  // SUPERVISOR AMOUNT IN THE INVOICE SUB TOTAL
+  //
+  // If the saved sub total already contains the supervisor amount
+  // (new backend), nothing is added again. If it does not (old
+  // reports / old backend), the supervisor amount is added here.
+  // ---------------------------------------------------
+  const baseWithoutSupervisor =
+    Number(licenceFee ?? 0) +
+    Number(activationAmount ?? 0) +
+    Number(manpowerAmount ?? 0);
 
-  const displaySubTotal = round2(Number(subTotal ?? 0) + extraInTotals);
-  const displayGst = round2(Number(gst ?? 0) + extraGst);
+  const backendHasSupervisor =
+    Number(supervisorLineAmount) > 0 &&
+    Math.abs(
+      Number(subTotal ?? 0) -
+        (baseWithoutSupervisor + Number(supervisorLineAmount))
+    ) < 0.05;
+
+  const supervisorExtra = backendHasSupervisor
+    ? 0
+    : round2(Number(supervisorLineAmount) || 0);
+
+  const extraInTotals = INCLUDE_EXTRA_IN_TOTALS ? extraAmount : 0;
+
+  // Everything added on top of the saved invoice sub total
+  const addedToSubTotal = round2(supervisorExtra + extraInTotals);
+  const addedGst = addedToSubTotal * (Number(gstRate ?? 18) / 100);
+
+  const displaySubTotal = round2(Number(subTotal ?? 0) + addedToSubTotal);
+  const displayGst = round2(Number(gst ?? 0) + addedGst);
   const displayInvoiceTotal = round2(
-    Number(invoiceTotal ?? 0) + extraInTotals + extraGst
+    Number(invoiceTotal ?? 0) + addedToSubTotal + addedGst
   );
   const displayPayable = round2(
-    Number(payable ?? 0) - extraInTotals - extraGst
+    Number(payable ?? 0) - addedToSubTotal - addedGst
   );
-
-  
 
   return (
     <div className="report-page">
@@ -618,7 +614,20 @@ export default function Report({ onLogout }) {
               <td className="report-amount">{formatMoney(manpowerAmount)}</td>
             </tr>
 
-           
+            {/* SUPERVISOR - just below MANPOWER (see SHOW_SUPERVISOR_ALWAYS above) */}
+
+            {(SHOW_SUPERVISOR_ALWAYS || Number(supervisor) > 0) && (
+              <tr>
+                <td className="report-label">
+                  SUPERVISOR ({supervisor ?? 0} × ₹
+                  {Number(supervisorRate ?? 0).toLocaleString("en-IN")})
+                </td>
+
+                <td className="report-amount">
+                  {formatMoney(supervisorLineAmount)}
+                </td>
+              </tr>
+            )}
 
             {extraEditing ? (
               <tr className="extra-edit-row" data-html2canvas-ignore="true">

@@ -41,6 +41,10 @@ export default function Admin({
   const [manPower, setManPower] = useState("");
   const [manpowerRate, setManpowerRate] = useState("");
 
+  // NEW FIELD: Supervisor (quantity) + rate taken from the selected club
+  const [supervisor, setSupervisor] = useState("");
+  const [supervisorRate, setSupervisorRate] = useState("");
+
   const [licenceFeeRate, setLicenceFeeRate] = useState("");
   const [gstRate, setGstRate] = useState("");
 
@@ -172,11 +176,14 @@ export default function Admin({
       setLicenceFeeRate(String(selectedClub.licenceFee ?? ""));
       setActivationRate(String(selectedClub.activationRate ?? ""));
       setManpowerRate(String(selectedClub.manPowerRate ?? ""));
+      // clubs saved before the supervisor rate existed are treated as 0
+      setSupervisorRate(String(selectedClub.supervisorRate ?? 0));
       setGstRate(String(selectedClub.gstRate ?? ""));
     } else {
       setLicenceFeeRate("");
       setActivationRate("");
       setManpowerRate("");
+      setSupervisorRate("");
       setGstRate("");
     }
   };
@@ -264,6 +271,9 @@ export default function Admin({
     setManPower("");
     setManpowerRate("");
 
+    setSupervisor("");
+    setSupervisorRate("");
+
     setLicenceFeeRate("");
     setGstRate("");
   };
@@ -302,10 +312,11 @@ export default function Admin({
     if (
       activationRate.trim() === "" ||
       manpowerRate.trim() === "" ||
+      supervisorRate.trim() === "" ||
       licenceFeeRate.trim() === "" ||
       gstRate.trim() === ""
     ) {
-      alert("Please select a club with all four rates configured.");
+      alert("Please select a club with all five rates configured.");
       return;
     }
 
@@ -330,6 +341,10 @@ export default function Admin({
 
       manPower: Number(manPower || 0),
       manpowerRate: Number(manpowerRate),
+
+      // NEW FIELD
+      supervisor: Number(supervisor || 0),
+      supervisorRate: Number(supervisorRate),
 
       licenceFeeRate: Number(licenceFeeRate),
       gstRate: Number(gstRate),
@@ -365,9 +380,10 @@ export default function Admin({
 
     if (
       !Number.isInteger(numericValues.activations) ||
-      !Number.isInteger(numericValues.manPower)
+      !Number.isInteger(numericValues.manPower) ||
+      !Number.isInteger(numericValues.supervisor)
     ) {
-      alert("Activations and manpower must be whole numbers.");
+      alert("Activations, manpower and supervisor must be whole numbers.");
       return;
     }
 
@@ -531,6 +547,11 @@ export default function Admin({
       setActivationRate(String(report.activationRate ?? ""));
       setManPower(String(report.manPower ?? ""));
       setManpowerRate(String(report.manpowerRate ?? ""));
+
+      // NEW FIELD (reports saved before this field existed count as 0)
+      setSupervisor(String(report.supervisor ?? 0));
+      setSupervisorRate(String(report.supervisorRate ?? 0));
+
       setLicenceFeeRate(String(report.licenceFeeRate ?? ""));
       setGstRate(String(report.gstRate ?? ""));
 
@@ -622,6 +643,8 @@ export default function Admin({
       activationRate: activationRate || "0",
       manPower: manPower || "0",
       manpowerRate: manpowerRate || "0",
+      supervisor: supervisor || "0",
+      supervisorRate: supervisorRate || "0",
       licenceFeeRate: licenceFeeRate || "0",
       gstRate: gstRate || "0",
     });
@@ -630,6 +653,13 @@ export default function Admin({
 
   const previewMoney = (value) =>
     `₹${Number(value || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+  // Invoice sub total used by the preview (licence + activations + manpower + supervisor)
+  const previewInvoiceSubTotal = (d) =>
+    Number(d.topUps) * Number(d.licenceFeeRate) / 100 +
+    Number(d.activations) * Number(d.activationRate) +
+    Number(d.manPower) * Number(d.manpowerRate) +
+    Number(d.supervisor) * Number(d.supervisorRate);
 
   return (
     <div className="admin-page">
@@ -1017,7 +1047,7 @@ export default function Admin({
 
           <hr />
 
-          <h3>Activation &amp; Manpower Details</h3>
+          <h3>Activation, Manpower &amp; Supervisor Details</h3>
 
           <div className="form-group">
             <label htmlFor="activations">
@@ -1079,6 +1109,40 @@ export default function Admin({
               min="0"
               step="0.01"
               value={manpowerRate}
+              placeholder="Automatically filled from selected club"
+              readOnly
+              required
+            />
+          </div>
+
+          {/* NEW FIELD: Supervisor (Quantity) */}
+          <div className="form-group">
+            <label htmlFor="supervisor">Supervisor (Quantity)</label>
+
+            <input
+              type="number"
+              id="supervisor"
+              min="0"
+              step="1"
+              value={supervisor}
+              onChange={(e) => setSupervisor(e.target.value)}
+              placeholder="Enter supervisor quantity"
+              required
+            />
+          </div>
+
+          {/* NEW FIELD: Supervisor Rate (from selected club) */}
+          <div className="form-group">
+            <label htmlFor="supervisorRate">
+              Supervisor Rate (₹ per unit)
+            </label>
+
+            <input
+              type="number"
+              id="supervisorRate"
+              min="0"
+              step="0.01"
+              value={supervisorRate}
               placeholder="Automatically filled from selected club"
               readOnly
               required
@@ -1410,23 +1474,30 @@ export default function Admin({
                       {previewMoney(Number(previewData.manPower) * Number(previewData.manpowerRate))}
                     </td>
                   </tr>
+
+                  {/* NEW ROW: SUPERVISOR - only shown when a supervisor quantity is entered */}
+                  {Number(previewData.supervisor) > 0 && (
+                    <tr>
+                      <td className="report-label">
+                        SUPERVISOR ({previewData.supervisor} × ₹{Number(previewData.supervisorRate).toLocaleString("en-IN")})
+                      </td>
+                      <td className="report-amount">
+                        {previewMoney(Number(previewData.supervisor) * Number(previewData.supervisorRate))}
+                      </td>
+                    </tr>
+                  )}
+
                   <tr className="bold-row">
                     <td className="report-label">SUB TOTAL</td>
                     <td className="report-amount">
-                      {previewMoney(
-                        Number(previewData.topUps) * Number(previewData.licenceFeeRate) / 100 +
-                        Number(previewData.activations) * Number(previewData.activationRate) +
-                        Number(previewData.manPower) * Number(previewData.manpowerRate)
-                      )}
+                      {previewMoney(previewInvoiceSubTotal(previewData))}
                     </td>
                   </tr>
                   <tr>
                     <td className="report-label">GST ({previewData.gstRate}%)</td>
                     <td className="report-amount">
                       {previewMoney(
-                        (Number(previewData.topUps) * Number(previewData.licenceFeeRate) / 100 +
-                        Number(previewData.activations) * Number(previewData.activationRate) +
-                        Number(previewData.manPower) * Number(previewData.manpowerRate)) *
+                        previewInvoiceSubTotal(previewData) *
                         Number(previewData.gstRate) / 100
                       )}
                     </td>
@@ -1435,10 +1506,7 @@ export default function Admin({
                     <td className="report-label">TOTAL</td>
                     <td className="report-amount">
                       {(() => {
-                        const invoiceSubTotal =
-                          Number(previewData.topUps) * Number(previewData.licenceFeeRate) / 100 +
-                          Number(previewData.activations) * Number(previewData.activationRate) +
-                          Number(previewData.manPower) * Number(previewData.manpowerRate);
+                        const invoiceSubTotal = previewInvoiceSubTotal(previewData);
                         return previewMoney(invoiceSubTotal + invoiceSubTotal * Number(previewData.gstRate) / 100);
                       })()}
                     </td>
@@ -1452,10 +1520,7 @@ export default function Admin({
                     <td className="report-label">PAYABLE</td>
                     <td className="report-amount">
                       {(() => {
-                        const invoiceSubTotal =
-                          Number(previewData.topUps) * Number(previewData.licenceFeeRate) / 100 +
-                          Number(previewData.activations) * Number(previewData.activationRate) +
-                          Number(previewData.manPower) * Number(previewData.manpowerRate);
+                        const invoiceSubTotal = previewInvoiceSubTotal(previewData);
                         const invoiceTotal = invoiceSubTotal + invoiceSubTotal * Number(previewData.gstRate) / 100;
                         return previewMoney(
                           Number(previewData.topUps) -
