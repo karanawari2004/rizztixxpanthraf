@@ -29,7 +29,11 @@ export default function Admin({
   const [cash, setCash] = useState("");
   const [upi, setUpi] = useState("");
 
-  // NEW FIELD: POS Wallet (Handover) - display only, not part of calculations
+  // NEW PAYMENT FIELDS
+  const [cashCorrupt, setCashCorrupt] = useState("");
+  const [coupon, setCoupon] = useState("");
+  const [cardLost, setCardLost] = useState("");
+
   const [posWallet, setPosWallet] = useState("");
 
   const [coverAmount, setCoverAmount] = useState("");
@@ -41,7 +45,6 @@ export default function Admin({
   const [manPower, setManPower] = useState("");
   const [manpowerRate, setManpowerRate] = useState("");
 
-  // NEW FIELD: Supervisor (quantity) + rate taken from the selected club
   const [supervisor, setSupervisor] = useState("");
   const [supervisorRate, setSupervisorRate] = useState("");
 
@@ -52,17 +55,27 @@ export default function Admin({
   const [history, setHistory] = useState([]);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [editingId, setEditingId] = useState(null);
+
   const [searchClubName, setSearchClubName] = useState("");
   const [searchEventDate, setSearchEventDate] = useState("");
+
   const [previewOpen, setPreviewOpen] = useState(false);
   const [previewData, setPreviewData] = useState(null);
+
   const [accountMode, setAccountMode] = useState("");
   const [accountUsername, setAccountUsername] = useState("");
   const [accountPassword, setAccountPassword] = useState("");
-  const [currentUsername, setCurrentUsername] = useState(user?.username || "");
+
+  const [currentUsername, setCurrentUsername] = useState(
+    user?.username || ""
+  );
   const [currentPassword, setCurrentPassword] = useState("");
-  const [newUsername, setNewUsername] = useState(user?.username || "");
+
+  const [newUsername, setNewUsername] = useState(
+    user?.username || ""
+  );
   const [newPassword, setNewPassword] = useState("");
+
   const [accountSaving, setAccountSaving] = useState(false);
   const [accountNotice, setAccountNotice] = useState(null);
 
@@ -92,8 +105,10 @@ export default function Admin({
           username: accountUsername.trim(),
           password: accountPassword,
         });
+
         setAccountUsername("");
         setAccountPassword("");
+
         setAccountNotice({
           type: "success",
           message: "Account added successfully.",
@@ -105,11 +120,14 @@ export default function Admin({
           newUsername: newUsername.trim(),
           newPassword,
         });
+
         onUserUpdate?.(response.data.user);
+
         setCurrentUsername(response.data.user.username);
         setNewUsername(response.data.user.username);
         setCurrentPassword("");
         setNewPassword("");
+
         setAccountNotice({
           type: "success",
           message: "Username and password updated successfully.",
@@ -141,7 +159,6 @@ export default function Admin({
         );
       } else {
         setClubs([]);
-
         console.error(
           "Unable to fetch clubs:",
           response.data?.message
@@ -176,7 +193,6 @@ export default function Admin({
       setLicenceFeeRate(String(selectedClub.licenceFee ?? ""));
       setActivationRate(String(selectedClub.activationRate ?? ""));
       setManpowerRate(String(selectedClub.manPowerRate ?? ""));
-      // clubs saved before the supervisor rate existed are treated as 0
       setSupervisorRate(String(selectedClub.supervisorRate ?? 0));
       setGstRate(String(selectedClub.gstRate ?? ""));
     } else {
@@ -195,8 +211,12 @@ export default function Admin({
     }
 
     api.post("/logout").catch((error) => {
-      console.error("Logout API error:", error.response?.data || error.message);
+      console.error(
+        "Logout API error:",
+        error.response?.data || error.message
+      );
     });
+
     navigate("/", { replace: true });
   };
 
@@ -213,7 +233,6 @@ export default function Admin({
         setHistory(Array.isArray(reports) ? reports : []);
       } else {
         setHistory([]);
-
         console.error(
           "History response:",
           response.data?.message || "Unable to fetch reports."
@@ -247,6 +266,7 @@ export default function Admin({
 
   const resetForm = () => {
     setEditingId(null);
+
     setClubName("");
     setEventDate("");
     setEventEndDate("");
@@ -260,6 +280,12 @@ export default function Admin({
     setCard("");
     setCash("");
     setUpi("");
+
+    // RESET NEW PAYMENT FIELDS
+    setCashCorrupt("");
+    setCoupon("");
+    setCardLost("");
+
     setPosWallet("");
 
     setCoverAmount("");
@@ -330,7 +356,11 @@ export default function Admin({
       cash: Number(cash || 0),
       upi: Number(upi || 0),
 
-      // NEW FIELD
+      // NEW PAYMENT FIELDS
+      cashCorrupt: Number(cashCorrupt || 0),
+      coupon: Number(coupon || 0),
+      cardLost: Number(cardLost || 0),
+
       posWallet: Number(posWallet || 0),
 
       coverAmount: Number(coverAmount || 0),
@@ -342,7 +372,6 @@ export default function Admin({
       manPower: Number(manPower || 0),
       manpowerRate: Number(manpowerRate),
 
-      // NEW FIELD
       supervisor: Number(supervisor || 0),
       supervisorRate: Number(supervisorRate),
 
@@ -383,7 +412,9 @@ export default function Admin({
       !Number.isInteger(numericValues.manPower) ||
       !Number.isInteger(numericValues.supervisor)
     ) {
-      alert("Activations, manpower and supervisor must be whole numbers.");
+      alert(
+        "Activations, manpower and supervisor must be whole numbers."
+      );
       return;
     }
 
@@ -405,11 +436,6 @@ export default function Admin({
         : await api.post("/admin", formData);
 
       if (response.data?.success) {
-        console.log(
-          editingId ? "Updated report:" : "Saved report:",
-          response.data.report ?? response.data.data
-        );
-
         alert(
           editingId
             ? "Report updated successfully!"
@@ -417,7 +443,6 @@ export default function Admin({
         );
 
         resetForm();
-
         await fetchHistory();
       } else {
         alert(response.data?.message || "Unable to save report.");
@@ -480,8 +505,6 @@ export default function Admin({
         response.data?.report ?? response.data?.data;
 
       if (response.data?.success && selectedReport) {
-        console.log("Selected report:", selectedReport);
-
         navigate("/report", {
           state: {
             report: selectedReport,
@@ -514,30 +537,49 @@ export default function Admin({
 
     try {
       const response = await api.get(`/admin/${id}`);
-      const report = response.data?.report ?? response.data?.data;
+
+      const report =
+        response.data?.report ?? response.data?.data;
 
       if (!response.data?.success || !report) {
-        alert(response.data?.message || "Unable to load report for editing.");
+        alert(
+          response.data?.message ||
+            "Unable to load report for editing."
+        );
         return;
       }
 
       setEditingId(id);
+
       setClubName(report.clubName || "");
       setEventId(report.eventId || "");
-      setEventDate(report.eventDate ? String(report.eventDate).slice(0, 10) : "");
+
+      setEventDate(
+        report.eventDate
+          ? String(report.eventDate).slice(0, 10)
+          : ""
+      );
+
       setEventEndDate(
-        report.eventEndDate ? String(report.eventEndDate).slice(0, 10) : ""
+        report.eventEndDate
+          ? String(report.eventEndDate).slice(0, 10)
+          : ""
       );
 
       setTopUps(String(report.topups ?? report.topUps ?? ""));
       setSales(String(report.sales ?? ""));
       setDevices(String(report.devices ?? ""));
       setDays(String(report.days ?? ""));
+
       setCard(String(report.card ?? ""));
       setCash(String(report.cash ?? ""));
       setUpi(String(report.upi ?? ""));
 
-      // NEW FIELD
+      // LOAD NEW PAYMENT FIELDS
+      setCashCorrupt(String(report.cashCorrupt ?? 0));
+      setCoupon(String(report.coupon ?? 0));
+      setCardLost(String(report.cardLost ?? 0));
+
       setPosWallet(String(report.posWallet ?? ""));
 
       setCoverAmount(String(report.coverAmount ?? ""));
@@ -545,20 +587,30 @@ export default function Admin({
 
       setActivations(String(report.activations ?? ""));
       setActivationRate(String(report.activationRate ?? ""));
+
       setManPower(String(report.manPower ?? ""));
       setManpowerRate(String(report.manpowerRate ?? ""));
 
-      // NEW FIELD (reports saved before this field existed count as 0)
       setSupervisor(String(report.supervisor ?? 0));
       setSupervisorRate(String(report.supervisorRate ?? 0));
 
       setLicenceFeeRate(String(report.licenceFeeRate ?? ""));
       setGstRate(String(report.gstRate ?? ""));
 
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      window.scrollTo({
+        top: 0,
+        behavior: "smooth",
+      });
     } catch (error) {
-      console.error("Edit report error:", error.response?.data || error.message);
-      alert(error.response?.data?.message || "Unable to load report for editing.");
+      console.error(
+        "Edit report error:",
+        error.response?.data || error.message
+      );
+
+      alert(
+        error.response?.data?.message ||
+          "Unable to load report for editing."
+      );
     }
   };
 
@@ -596,17 +648,21 @@ export default function Admin({
     }
   };
 
-  // Filter report history independently by club name and event start date.
-  // If both fields are entered, reports must match both filters.
   const filteredHistory = history.filter((item) => {
     const clubSearch = searchClubName.trim().toLowerCase();
     const dateSearch = searchEventDate.trim();
 
-    const reportClubName = String(item.clubName || "").toLowerCase();
-    const reportStartDate = String(item.eventDate || "").slice(0, 10);
+    const reportClubName = String(
+      item.clubName || ""
+    ).toLowerCase();
+
+    const reportStartDate = String(
+      item.eventDate || ""
+    ).slice(0, 10);
 
     const matchesClub =
       !clubSearch || reportClubName.includes(clubSearch);
+
     const matchesDate =
       !dateSearch || reportStartDate === dateSearch;
 
@@ -614,13 +670,25 @@ export default function Admin({
   });
 
   const handlePreview = () => {
-    if (!clubName.trim() || !eventId.trim() || !eventDate || !eventEndDate) {
-      alert("Please select a club and enter the event ID, start date, and end date before previewing.");
+    if (
+      !clubName.trim() ||
+      !eventId.trim() ||
+      !eventDate ||
+      !eventEndDate
+    ) {
+      alert(
+        "Please select a club and enter the event ID, start date, and end date before previewing."
+      );
       return;
     }
 
-    if (new Date(`${eventEndDate}T00:00:00`) < new Date(`${eventDate}T00:00:00`)) {
-      alert("Event end date cannot be earlier than the start date.");
+    if (
+      new Date(`${eventEndDate}T00:00:00`) <
+      new Date(`${eventDate}T00:00:00`)
+    ) {
+      alert(
+        "Event end date cannot be earlier than the start date."
+      );
       return;
     }
 
@@ -629,34 +697,50 @@ export default function Admin({
       eventId: eventId.trim(),
       eventDate,
       eventEndDate,
+
       topUps: topUps || "0",
       sales: sales || "0",
       devices: devices || "0",
       days: days || "1",
+
       card: card || "0",
       cash: cash || "0",
       upi: upi || "0",
+
+      // NEW PREVIEW FIELDS
+      cashCorrupt: cashCorrupt || "0",
+      coupon: coupon || "0",
+      cardLost: cardLost || "0",
+
       posWallet: posWallet || "0",
+
       coverAmount: coverAmount || "0",
       updateAmount: updateAmount || "0",
+
       activations: activations || "0",
       activationRate: activationRate || "0",
+
       manPower: manPower || "0",
       manpowerRate: manpowerRate || "0",
+
       supervisor: supervisor || "0",
       supervisorRate: supervisorRate || "0",
+
       licenceFeeRate: licenceFeeRate || "0",
       gstRate: gstRate || "0",
     });
+
     setPreviewOpen(true);
   };
 
   const previewMoney = (value) =>
-    `₹${Number(value || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    `₹${Number(value || 0).toLocaleString("en-IN", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    })}`;
 
-  // Invoice sub total used by the preview (licence + activations + manpower + supervisor)
   const previewInvoiceSubTotal = (d) =>
-    Number(d.topUps) * Number(d.licenceFeeRate) / 100 +
+    (Number(d.topUps) * Number(d.licenceFeeRate)) / 100 +
     Number(d.activations) * Number(d.activationRate) +
     Number(d.manPower) * Number(d.manpowerRate) +
     Number(d.supervisor) * Number(d.supervisorRate);
@@ -721,13 +805,19 @@ export default function Admin({
       {accountMode && (
         <section className="account-management-panel">
           <h2>
-            {accountMode === "add" ? "Add Account" : "Change Credentials"}
+            {accountMode === "add"
+              ? "Add Account"
+              : "Change Credentials"}
           </h2>
 
           {accountNotice && (
             <p
               className={`account-management-message ${accountNotice.type}`}
-              role={accountNotice.type === "error" ? "alert" : "status"}
+              role={
+                accountNotice.type === "error"
+                  ? "alert"
+                  : "status"
+              }
             >
               {accountNotice.message}
             </p>
@@ -737,41 +827,59 @@ export default function Admin({
             className="account-management-form"
             onSubmit={handleAccountSubmit}
           >
-            {accountMode === "change" ? (
+            {accountMode === "change" && (
               <>
                 <div>
-                  <label htmlFor="currentUsername">Current Username</label>
+                  <label htmlFor="currentUsername">
+                    Current Username
+                  </label>
+
                   <input
                     id="currentUsername"
                     type="text"
                     value={currentUsername}
-                    onChange={(e) => setCurrentUsername(e.target.value)}
+                    onChange={(e) =>
+                      setCurrentUsername(e.target.value)
+                    }
                     autoComplete="username"
                     required
                   />
                 </div>
+
                 <div>
-                  <label htmlFor="currentPassword">Current Password</label>
+                  <label htmlFor="currentPassword">
+                    Current Password
+                  </label>
+
                   <input
                     id="currentPassword"
                     type="password"
                     value={currentPassword}
-                    onChange={(e) => setCurrentPassword(e.target.value)}
+                    onChange={(e) =>
+                      setCurrentPassword(e.target.value)
+                    }
                     autoComplete="current-password"
                     required
                   />
                 </div>
               </>
-            ) : null}
+            )}
 
             <div>
               <label htmlFor="accountNewUsername">
-                {accountMode === "add" ? "Username" : "New Username"}
+                {accountMode === "add"
+                  ? "Username"
+                  : "New Username"}
               </label>
+
               <input
                 id="accountNewUsername"
                 type="text"
-                value={accountMode === "add" ? accountUsername : newUsername}
+                value={
+                  accountMode === "add"
+                    ? accountUsername
+                    : newUsername
+                }
                 onChange={(e) =>
                   accountMode === "add"
                     ? setAccountUsername(e.target.value)
@@ -785,12 +893,19 @@ export default function Admin({
 
             <div>
               <label htmlFor="accountNewPassword">
-                {accountMode === "add" ? "Password" : "New Password"}
+                {accountMode === "add"
+                  ? "Password"
+                  : "New Password"}
               </label>
+
               <input
                 id="accountNewPassword"
                 type="password"
-                value={accountMode === "add" ? accountPassword : newPassword}
+                value={
+                  accountMode === "add"
+                    ? accountPassword
+                    : newPassword
+                }
                 onChange={(e) =>
                   accountMode === "add"
                     ? setAccountPassword(e.target.value)
@@ -809,6 +924,7 @@ export default function Admin({
                     ? "Add Account"
                     : "Update Credentials"}
               </button>
+
               <button
                 type="button"
                 onClick={() => {
@@ -825,8 +941,16 @@ export default function Admin({
       )}
 
       <div className="admin-content">
-        <form id="admin-report-form" className="admin-form" onSubmit={handleSubmit}>
-          <h2>{editingId ? "Update Club Report" : "Create Club Report"}</h2>
+        <form
+          id="admin-report-form"
+          className="admin-form"
+          onSubmit={handleSubmit}
+        >
+          <h2>
+            {editingId
+              ? "Update Club Report"
+              : "Create Club Report"}
+          </h2>
 
           <div className="form-group">
             <label htmlFor="clubName">Club Name</label>
@@ -839,7 +963,9 @@ export default function Admin({
               disabled={clubsLoading}
             >
               <option value="">
-                {clubsLoading ? "Loading clubs..." : "Select a club"}
+                {clubsLoading
+                  ? "Loading clubs..."
+                  : "Select a club"}
               </option>
 
               {clubs.map((club) => (
@@ -900,61 +1026,55 @@ export default function Admin({
 
           <h3>Sales Details</h3>
 
-          <div className="form-group">
-            <label htmlFor="topUps">Top Ups</label>
+          {[
+            {
+              id: "topUps",
+              label: "Top Ups",
+              value: topUps,
+              setter: setTopUps,
+              placeholder: "Enter top ups",
+            },
+            {
+              id: "sales",
+              label: "Sales",
+              value: sales,
+              setter: setSales,
+              placeholder: "Enter sales",
+            },
+            {
+              id: "devices",
+              label: "Devices",
+              value: devices,
+              setter: setDevices,
+              placeholder: "Enter number of devices",
+              step: "1",
+            },
+            {
+              id: "days",
+              label: "Days",
+              value: days,
+              setter: setDays,
+              placeholder: "Enter number of days",
+              min: "1",
+              step: "1",
+            },
+          ].map((field) => (
+            <div className="form-group" key={field.id}>
+              <label htmlFor={field.id}>{field.label}</label>
 
-            <input
-              type="number"
-              id="topUps"
-              min="0"
-              step="0.01"
-              value={topUps}
-              onChange={(e) => setTopUps(e.target.value)}
-              placeholder="Enter top ups"
-            />
-          </div>
-
-          <div className="form-group">
-            <label htmlFor="sales">Sales</label>
-
-            <input
-              type="number"
-              id="sales"
-              min="0"
-              step="0.01"
-              value={sales}
-              onChange={(e) => setSales(e.target.value)}
-              placeholder="Enter sales"
-            />
-          </div>
-
-          <div className="form-group">
-            <label htmlFor="devices">Devices</label>
-
-            <input
-              type="number"
-              id="devices"
-              min="0"
-              step="1"
-              value={devices}
-              onChange={(e) => setDevices(e.target.value)}
-              placeholder="Enter number of devices"
-            />
-          </div>
-
-          <div className="form-group">
-            <label htmlFor="days">Days</label>
-
-            <input
-              type="number"
-              id="days"
-              min="1"
-              step="1"
-              value={days}
-              onChange={(e) => setDays(e.target.value)}
-              placeholder="Enter number of days"
-            />
-          </div>
+              <input
+                type="number"
+                id={field.id}
+                min={field.min || "0"}
+                step={field.step || "0.01"}
+                value={field.value}
+                onChange={(e) =>
+                  field.setter(e.target.value)
+                }
+                placeholder={field.placeholder}
+              />
+            </div>
+          ))}
 
           <hr />
 
@@ -988,6 +1108,59 @@ export default function Admin({
             />
           </div>
 
+          {/* NEW FIELD: CASH CORRUPT HANDOVER */}
+          <div className="form-group">
+            <label htmlFor="cashCorrupt">
+              Cash Corrupt (Handover)
+            </label>
+
+            <input
+              type="number"
+              id="cashCorrupt"
+              min="0"
+              step="0.01"
+              value={cashCorrupt}
+              onChange={(e) =>
+                setCashCorrupt(e.target.value)
+              }
+              placeholder="Enter cash corrupt amount"
+            />
+          </div>
+
+          {/* NEW FIELD: COUPON HANDOVER */}
+          <div className="form-group">
+            <label htmlFor="coupon">
+              Coupon (Handover)
+            </label>
+
+            <input
+              type="number"
+              id="coupon"
+              min="0"
+              step="0.01"
+              value={coupon}
+              onChange={(e) => setCoupon(e.target.value)}
+              placeholder="Enter coupon amount"
+            />
+          </div>
+
+          {/* NEW FIELD: CARD LOST HANDOVER */}
+          <div className="form-group">
+            <label htmlFor="cardLost">
+              Card Lost (Handover)
+            </label>
+
+            <input
+              type="number"
+              id="cardLost"
+              min="0"
+              step="0.01"
+              value={cardLost}
+              onChange={(e) => setCardLost(e.target.value)}
+              placeholder="Enter card lost amount"
+            />
+          </div>
+
           <div className="form-group">
             <label htmlFor="upi">UPI</label>
 
@@ -1002,9 +1175,10 @@ export default function Admin({
             />
           </div>
 
-          {/* NEW FIELD: POS Wallet (Handover) */}
           <div className="form-group">
-            <label htmlFor="posWallet">POS Wallet (Handover)</label>
+            <label htmlFor="posWallet">
+              POS Wallet (Handover)
+            </label>
 
             <input
               type="number"
@@ -1084,7 +1258,9 @@ export default function Admin({
           </div>
 
           <div className="form-group">
-            <label htmlFor="manPower">Manpower (Quantity)</label>
+            <label htmlFor="manPower">
+              Manpower (Quantity)
+            </label>
 
             <input
               type="number"
@@ -1115,9 +1291,10 @@ export default function Admin({
             />
           </div>
 
-          {/* NEW FIELD: Supervisor (Quantity) */}
           <div className="form-group">
-            <label htmlFor="supervisor">Supervisor (Quantity)</label>
+            <label htmlFor="supervisor">
+              Supervisor (Quantity)
+            </label>
 
             <input
               type="number"
@@ -1131,7 +1308,6 @@ export default function Admin({
             />
           </div>
 
-          {/* NEW FIELD: Supervisor Rate (from selected club) */}
           <div className="form-group">
             <label htmlFor="supervisorRate">
               Supervisor Rate (₹ per unit)
@@ -1228,12 +1404,15 @@ export default function Admin({
               <label htmlFor="searchClubName">
                 Search by Club Name
               </label>
+
               <input
                 type="search"
                 id="searchClubName"
                 placeholder="Enter club name..."
                 value={searchClubName}
-                onChange={(e) => setSearchClubName(e.target.value)}
+                onChange={(e) =>
+                  setSearchClubName(e.target.value)
+                }
               />
             </div>
 
@@ -1241,12 +1420,17 @@ export default function Admin({
               <label htmlFor="searchEventDate">
                 Search by Event Start Date
               </label>
+
               <input
                 type="date"
                 id="searchEventDate"
                 value={searchEventDate}
-                onClick={(e) => e.currentTarget.showPicker?.()}
-                onChange={(e) => setSearchEventDate(e.target.value)}
+                onClick={(e) =>
+                  e.currentTarget.showPicker?.()
+                }
+                onChange={(e) =>
+                  setSearchEventDate(e.target.value)
+                }
               />
             </div>
 
@@ -1354,6 +1538,7 @@ export default function Admin({
           <div className="payslip-preview-modal">
             <div className="payslip-preview-toolbar">
               <h2 id="preview-title">Payslip Preview</h2>
+
               <button
                 type="button"
                 className="preview-close-btn"
@@ -1364,24 +1549,23 @@ export default function Admin({
               </button>
             </div>
 
-            {/*
-              Preview uses the same payslip class names and table structure
-              as Report.jsx / Report.css so it looks like the final payslip.
-            */}
             <div className="payslip preview-payslip">
               <div className="payslip-brand">
-                <div className="atomx-text-logo">
-                  {/* <span className="atomx-name">PayNthra</span>
-                  <span className="atomx-highlight">atomx</span> */}
-                </div>
+                <div className="atomx-text-logo"></div>
               </div>
 
               <div className="payslip-heading">
                 <h2>PAYSLIP</h2>
-                <h3 className="payslip-club">{previewData.clubName}</h3>
+
+                <h3 className="payslip-club">
+                  {previewData.clubName}
+                </h3>
+
                 <p className="payslip-date">
-                  {formatDate(previewData.eventDate)} - {formatDate(previewData.eventEndDate)}
+                  {formatDate(previewData.eventDate)} -{" "}
+                  {formatDate(previewData.eventEndDate)}
                 </p>
+
                 <p className="report-description">
                   Event ID: {previewData.eventId || "-"}
                 </p>
@@ -1389,24 +1573,59 @@ export default function Admin({
 
               <table className="payslip-table">
                 <thead>
-                  <tr><th colSpan="2" className="table-heading">SUMMARY</th></tr>
+                  <tr>
+                    <th colSpan="2" className="table-heading">
+                      SUMMARY
+                    </th>
+                  </tr>
                 </thead>
+
                 <tbody>
-                  <tr><td className="report-label">TOPUPS</td><td className="report-amount">{previewMoney(previewData.topUps)}</td></tr>
-                  <tr><td className="report-label">SALES</td><td className="report-amount">{previewMoney(previewData.sales)}</td></tr>
-                  <tr><td className="report-label">DEVICES</td><td className="report-amount">{previewData.devices}</td></tr>
-                  <tr><td className="report-label">DAYS</td><td className="report-amount">{previewData.days}</td></tr>
+                  <tr>
+                    <td className="report-label">TOPUPS</td>
+                    <td className="report-amount">
+                      {previewMoney(previewData.topUps)}
+                    </td>
+                  </tr>
+
+                  <tr>
+                    <td className="report-label">SALES</td>
+                    <td className="report-amount">
+                      {previewMoney(previewData.sales)}
+                    </td>
+                  </tr>
+
+                  <tr>
+                    <td className="report-label">DEVICES</td>
+                    <td className="report-amount">
+                      {previewData.devices}
+                    </td>
+                  </tr>
+
+                  <tr>
+                    <td className="report-label">DAYS</td>
+                    <td className="report-amount">
+                      {previewData.days}
+                    </td>
+                  </tr>
+
                   <tr className="bold-row">
                     <td className="report-label">
                       BREAKAGE
-                      <small className="preview-formula">(TOPUPS - SALES - ACTIVATION AMOUNT)</small>
+                      <small className="preview-formula">
+                        (TOPUPS - SALES - ACTIVATION AMOUNT)
+                      </small>
                     </td>
+
                     <td className="report-amount">
                       {previewMoney(
                         Number(previewData.topUps) -
-                        Number(previewData.sales) -
-                        (Number(previewData.activations) *
-                          (Number(previewData.activationRate) === 84.746 ? 100 : Number(previewData.activationRate)))
+                          Number(previewData.sales) -
+                          Number(previewData.activations) *
+                            (Number(previewData.activationRate) ===
+                            84.746
+                              ? 100
+                              : Number(previewData.activationRate))
                       )}
                     </td>
                   </tr>
@@ -1415,74 +1634,102 @@ export default function Admin({
 
               <table className="payslip-table">
                 <thead>
-                  <tr><th colSpan="2" className="section-heading">AMOUNT WITH PayNthra</th></tr>
+                  <tr>
+                    <th colSpan="2" className="section-heading">
+                      AMOUNT WITH PayNthra
+                    </th>
+                  </tr>
                 </thead>
-                <tbody>
-                  <tr><td className="report-label">CARD</td><td className="report-amount">{previewMoney(previewData.card)}</td></tr>
-                  <tr><td className="report-label">CASH (HANDOVER)</td><td className="report-amount">{previewMoney(previewData.cash)}</td></tr>
-                  {Number(previewData.coverAmount) > 0 && (
-                    <tr><td className="report-label">COVER (HANDOVER)</td><td className="report-amount">{previewMoney(previewData.coverAmount)}</td></tr>
-                  )}
-                  <tr><td className="report-label">UPI</td><td className="report-amount">{previewMoney(previewData.upi)}</td></tr>
 
-                  {/* NEW ROW: POS WALLET (HANDOVER) - only shown when entered, just below UPI */}
+                <tbody>
+                  <tr>
+                    <td className="report-label">CARD</td>
+                    <td className="report-amount">
+                      {previewMoney(previewData.card)}
+                    </td>
+                  </tr>
+
+                  <tr>
+                    <td className="report-label">
+                      CASH (HANDOVER)
+                    </td>
+                    <td className="report-amount">
+                      {previewMoney(previewData.cash)}
+                    </td>
+                  </tr>
+
+                  {/* NEW: CASH CORRUPT */}
+                  {Number(previewData.cashCorrupt) > 0 && (
+                    <tr>
+                      <td className="report-label">
+                        CASH CORRUPT (HANDOVER)
+                      </td>
+                      <td className="report-amount">
+                        {previewMoney(previewData.cashCorrupt)}
+                      </td>
+                    </tr>
+                  )}
+
+                  {/* NEW: COUPON */}
+                  {Number(previewData.coupon) > 0 && (
+                    <tr>
+                      <td className="report-label">
+                        COUPON (HANDOVER)
+                      </td>
+                      <td className="report-amount">
+                        {previewMoney(previewData.coupon)}
+                      </td>
+                    </tr>
+                  )}
+
+                  {/* NEW: CARD LOST */}
+                  {Number(previewData.cardLost) > 0 && (
+                    <tr>
+                      <td className="report-label">
+                        CARD LOST (HANDOVER)
+                      </td>
+                      <td className="report-amount">
+                        {previewMoney(previewData.cardLost)}
+                      </td>
+                    </tr>
+                  )}
+
+                  {Number(previewData.coverAmount) > 0 && (
+                    <tr>
+                      <td className="report-label">
+                        COVER (HANDOVER)
+                      </td>
+                      <td className="report-amount">
+                        {previewMoney(previewData.coverAmount)}
+                      </td>
+                    </tr>
+                  )}
+
+                  <tr>
+                    <td className="report-label">UPI</td>
+                    <td className="report-amount">
+                      {previewMoney(previewData.upi)}
+                    </td>
+                  </tr>
+
                   {Number(previewData.posWallet) > 0 && (
-                    <tr><td className="report-label">POS WALLET (HANDOVER)</td><td className="report-amount">{previewMoney(previewData.posWallet)}</td></tr>
+                    <tr>
+                      <td className="report-label">
+                        POS WALLET (HANDOVER)
+                      </td>
+                      <td className="report-amount">
+                        {previewMoney(previewData.posWallet)}
+                      </td>
+                    </tr>
                   )}
 
                   {Number(previewData.updateAmount) > 0 && (
-                    <tr><td className="report-label">UPDATE AMOUNT</td><td className="report-amount">{previewMoney(previewData.updateAmount)}</td></tr>
-                  )}
-                  <tr className="bold-row">
-                    <td className="report-label">SUB TOTAL</td>
-                    <td className="report-amount">{previewMoney(Number(previewData.card) + Number(previewData.upi) + Number(previewData.updateAmount))}</td>
-                  </tr>
-                  <tr className="bold-row">
-                    <td className="report-label">TOTAL</td>
-                    <td className="report-amount">{previewMoney(Number(previewData.card) + Number(previewData.upi) + Number(previewData.updateAmount))}</td>
-                  </tr>
-                </tbody>
-              </table>
-
-              <table className="payslip-table">
-                <thead>
-                  <tr><th colSpan="2" className="section-heading">INVOICE</th></tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td className="report-label">
-                      LICENCE FEE ({previewData.licenceFeeRate}%)
-                      <small className="preview-formula">(TOPUPS × {previewData.licenceFeeRate}%)</small>
-                    </td>
-                    <td className="report-amount">
-                      {previewMoney(Number(previewData.topUps) * Number(previewData.licenceFeeRate) / 100)}
-                    </td>
-                  </tr>
-                  <tr>
-                    <td className="report-label">
-                      ACTIVATIONS ({previewData.activations} × ₹{Number(previewData.activationRate).toLocaleString("en-IN")})
-                    </td>
-                    <td className="report-amount">
-                      {previewMoney(Number(previewData.activations) * Number(previewData.activationRate))}
-                    </td>
-                  </tr>
-                  <tr>
-                    <td className="report-label">
-                      MANPOWER ({previewData.manPower} × ₹{Number(previewData.manpowerRate).toLocaleString("en-IN")})
-                    </td>
-                    <td className="report-amount">
-                      {previewMoney(Number(previewData.manPower) * Number(previewData.manpowerRate))}
-                    </td>
-                  </tr>
-
-                  {/* NEW ROW: SUPERVISOR - only shown when a supervisor quantity is entered */}
-                  {Number(previewData.supervisor) > 0 && (
                     <tr>
                       <td className="report-label">
-                        SUPERVISOR ({previewData.supervisor} × ₹{Number(previewData.supervisorRate).toLocaleString("en-IN")})
+                        UPDATE AMOUNT
                       </td>
                       <td className="report-amount">
-                        {previewMoney(Number(previewData.supervisor) * Number(previewData.supervisorRate))}
+                        {previewMoney(previewData.updateAmount)}
                       </td>
                     </tr>
                   )}
@@ -1490,24 +1737,140 @@ export default function Admin({
                   <tr className="bold-row">
                     <td className="report-label">SUB TOTAL</td>
                     <td className="report-amount">
-                      {previewMoney(previewInvoiceSubTotal(previewData))}
-                    </td>
-                  </tr>
-                  <tr>
-                    <td className="report-label">GST ({previewData.gstRate}%)</td>
-                    <td className="report-amount">
                       {previewMoney(
-                        previewInvoiceSubTotal(previewData) *
-                        Number(previewData.gstRate) / 100
+                        Number(previewData.card) +
+                          Number(previewData.upi) +
+                          Number(previewData.updateAmount)
                       )}
                     </td>
                   </tr>
+
+                  <tr className="bold-row">
+                    <td className="report-label">TOTAL</td>
+                    <td className="report-amount">
+                      {previewMoney(
+                        Number(previewData.card) +
+                          Number(previewData.upi) +
+                          Number(previewData.updateAmount)
+                      )}
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+
+              <table className="payslip-table">
+                <thead>
+                  <tr>
+                    <th colSpan="2" className="section-heading">
+                      INVOICE
+                    </th>
+                  </tr>
+                </thead>
+
+                <tbody>
+                  <tr>
+                    <td className="report-label">
+                      LICENCE FEE ({previewData.licenceFeeRate}%)
+                      <small className="preview-formula">
+                        (TOPUPS × {previewData.licenceFeeRate}%)
+                      </small>
+                    </td>
+
+                    <td className="report-amount">
+                      {previewMoney(
+                        (Number(previewData.topUps) *
+                          Number(previewData.licenceFeeRate)) /
+                          100
+                      )}
+                    </td>
+                  </tr>
+
+                  <tr>
+                    <td className="report-label">
+                      ACTIVATIONS ({previewData.activations} × ₹
+                      {Number(
+                        previewData.activationRate
+                      ).toLocaleString("en-IN")})
+                    </td>
+
+                    <td className="report-amount">
+                      {previewMoney(
+                        Number(previewData.activations) *
+                          Number(previewData.activationRate)
+                      )}
+                    </td>
+                  </tr>
+
+                  <tr>
+                    <td className="report-label">
+                      MANPOWER ({previewData.manPower} × ₹
+                      {Number(
+                        previewData.manpowerRate
+                      ).toLocaleString("en-IN")})
+                    </td>
+
+                    <td className="report-amount">
+                      {previewMoney(
+                        Number(previewData.manPower) *
+                          Number(previewData.manpowerRate)
+                      )}
+                    </td>
+                  </tr>
+
+                  {Number(previewData.supervisor) > 0 && (
+                    <tr>
+                      <td className="report-label">
+                        SUPERVISOR ({previewData.supervisor} × ₹
+                        {Number(
+                          previewData.supervisorRate
+                        ).toLocaleString("en-IN")})
+                      </td>
+
+                      <td className="report-amount">
+                        {previewMoney(
+                          Number(previewData.supervisor) *
+                            Number(previewData.supervisorRate)
+                        )}
+                      </td>
+                    </tr>
+                  )}
+
+                  <tr className="bold-row">
+                    <td className="report-label">SUB TOTAL</td>
+                    <td className="report-amount">
+                      {previewMoney(
+                        previewInvoiceSubTotal(previewData)
+                      )}
+                    </td>
+                  </tr>
+
+                  <tr>
+                    <td className="report-label">
+                      GST ({previewData.gstRate}%)
+                    </td>
+
+                    <td className="report-amount">
+                      {previewMoney(
+                        (previewInvoiceSubTotal(previewData) *
+                          Number(previewData.gstRate)) /
+                          100
+                      )}
+                    </td>
+                  </tr>
+
                   <tr className="bold-row">
                     <td className="report-label">TOTAL</td>
                     <td className="report-amount">
                       {(() => {
-                        const invoiceSubTotal = previewInvoiceSubTotal(previewData);
-                        return previewMoney(invoiceSubTotal + invoiceSubTotal * Number(previewData.gstRate) / 100);
+                        const subTotal =
+                          previewInvoiceSubTotal(previewData);
+
+                        return previewMoney(
+                          subTotal +
+                            (subTotal *
+                              Number(previewData.gstRate)) /
+                              100
+                        );
                       })()}
                     </td>
                   </tr>
@@ -1518,15 +1881,23 @@ export default function Admin({
                 <tbody>
                   <tr className="payable-row">
                     <td className="report-label">PAYABLE</td>
+
                     <td className="report-amount">
                       {(() => {
-                        const invoiceSubTotal = previewInvoiceSubTotal(previewData);
-                        const invoiceTotal = invoiceSubTotal + invoiceSubTotal * Number(previewData.gstRate) / 100;
+                        const subTotal =
+                          previewInvoiceSubTotal(previewData);
+
+                        const invoiceTotal =
+                          subTotal +
+                          (subTotal *
+                            Number(previewData.gstRate)) /
+                            100;
+
                         return previewMoney(
                           Number(previewData.topUps) -
-                          Number(previewData.cash) -
-                          invoiceTotal -
-                          Number(previewData.coverAmount)
+                            Number(previewData.cash) -
+                            invoiceTotal -
+                            Number(previewData.coverAmount)
                         );
                       })()}
                     </td>
@@ -1536,10 +1907,17 @@ export default function Admin({
 
               <div className="payslip-footer">
                 <p className="payslip-confidential">
-                  This report is confidential and intended for authorized use only.
+                  This report is confidential and intended for
+                  authorized use only.
                 </p>
-                <p className="payslip-reference">Ref: Generated after saving</p>
-                <p className="payslip-reference">Preview only - not saved</p>
+
+                <p className="payslip-reference">
+                  Ref: Generated after saving
+                </p>
+
+                <p className="payslip-reference">
+                  Preview only - not saved
+                </p>
               </div>
             </div>
 
@@ -1551,16 +1929,24 @@ export default function Admin({
               >
                 Back to Edit
               </button>
+
               <button
                 type="button"
                 className="admin-save-btn"
                 disabled={loading}
                 onClick={() => {
                   setPreviewOpen(false);
-                  document.getElementById("admin-report-form")?.requestSubmit();
+
+                  document
+                    .getElementById("admin-report-form")
+                    ?.requestSubmit();
                 }}
               >
-                {loading ? "Saving..." : editingId ? "Confirm Update" : "Confirm & Save Report"}
+                {loading
+                  ? "Saving..."
+                  : editingId
+                    ? "Confirm Update"
+                    : "Confirm & Save Report"}
               </button>
             </div>
           </div>

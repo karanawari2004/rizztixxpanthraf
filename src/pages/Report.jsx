@@ -7,21 +7,15 @@ import paynthraLogo from "../assets/paynthraimg.png";
 import "./Report.css";
 
 const PDF_PAGE_MARGIN_MM = 10;
-
 const CSS_PX_TO_MM = 25.4 / 96;
-
 const PDF_QUALITY_SCALE = 4;
-
 const EXTRA_CHARGE_TITLE = "MDR BANK CHARGES";
-
 const INCLUDE_EXTRA_IN_TOTALS = true;
 
-// true  = the SUPERVISOR row is always shown just below MANPOWER
-//         (even when the quantity is 0, e.g. reports saved before the field existed).
-// false = the row is shown only when a supervisor quantity was entered.
 const SHOW_SUPERVISOR_ALWAYS = true;
 
-const round2 = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
+const round2 = (n) =>
+  Math.round((Number(n) + Number.EPSILON) * 100) / 100;
 
 const parseAmount = (raw) => {
   const match = String(raw ?? "")
@@ -31,9 +25,9 @@ const parseAmount = (raw) => {
   return match ? Number(match[0]) : 0;
 };
 
-const isPlainNumber = (raw) => /^\d+(\.\d+)?$/.test(String(raw ?? "").trim());
+const isPlainNumber = (raw) =>
+  /^\d+(\.\d+)?$/.test(String(raw ?? "").trim());
 
-// Waits for React to paint the latest state.
 const waitForPaint = () =>
   new Promise((resolve) => {
     requestAnimationFrame(() => {
@@ -51,8 +45,8 @@ export default function Report({ onLogout }) {
   const [downloadDateTime, setDownloadDateTime] = useState(null);
 
   const [extraEditing, setExtraEditing] = useState(false);
-  const [extraRateInput, setExtraRateInput] = useState(""); // LEFT box (any text / digits)
-  const [extraAmountInput, setExtraAmountInput] = useState(""); // RIGHT box (any text / digits)
+  const [extraRateInput, setExtraRateInput] = useState("");
+  const [extraAmountInput, setExtraAmountInput] = useState("");
 
   const formatMoney = (value) => {
     return `₹${Number(value ?? 0).toLocaleString("en-IN", {
@@ -121,11 +115,10 @@ export default function Report({ onLogout }) {
 
       await waitForPaint();
 
-      // Use the main report page's .payslip width from Report.css
-      // so any page width change automatically applies to the PDF.
       const computedStyle = window.getComputedStyle(reportElement);
       const cssMaxWidth = parseFloat(computedStyle.maxWidth);
       const renderedWidth = reportElement.getBoundingClientRect().width;
+
       const reportWidthPx =
         window.innerWidth > 520 && renderedWidth > 0
           ? renderedWidth
@@ -133,8 +126,6 @@ export default function Report({ onLogout }) {
             ? cssMaxWidth
             : renderedWidth;
 
-      // Always capture the desktop layout at the page's configured width,
-      // even when downloading from a phone. High scale = sharp text.
       const canvas = await html2canvas(reportElement, {
         scale: PDF_QUALITY_SCALE,
         useCORS: true,
@@ -142,15 +133,14 @@ export default function Report({ onLogout }) {
         logging: false,
         windowWidth: 1200,
         onclone: (clonedDocument) => {
-          const clonedPayslip = clonedDocument.querySelector(".payslip");
+          const clonedPayslip =
+            clonedDocument.querySelector(".payslip");
 
           if (clonedPayslip && reportWidthPx > 0) {
             clonedPayslip.style.width = `${reportWidthPx}px`;
             clonedPayslip.style.maxWidth = `${reportWidthPx}px`;
           }
 
-          // Safety: the empty "(click to add)" row and the edit boxes
-          // must never appear in the PDF.
           clonedDocument
             .querySelectorAll(".extra-add-row, .extra-edit-row")
             .forEach((el) => el.remove());
@@ -161,7 +151,6 @@ export default function Report({ onLogout }) {
         throw new Error("Captured report canvas is empty");
       }
 
-      // PNG is lossless, so the text stays sharp (no JPEG blur).
       const imageData = canvas.toDataURL("image/png");
 
       const pdf = new jsPDF({
@@ -174,8 +163,6 @@ export default function Report({ onLogout }) {
       const pageWidth = pdf.internal.pageSize.getWidth();
       const pageHeight = pdf.internal.pageSize.getHeight();
 
-      // Convert the captured main report page width & height to millimetres,
-      // then scale down proportionally only if needed so it always fits on 1 page.
       const capturedWidthPx = canvas.width / PDF_QUALITY_SCALE;
       const capturedHeightPx = canvas.height / PDF_QUALITY_SCALE;
 
@@ -207,7 +194,6 @@ export default function Report({ onLogout }) {
         "FAST"
       );
 
-      // Same payable that is shown on the report (includes MDR + supervisor)
       const finalPayable = displayPayable;
 
       const club = report.clubName || "Club";
@@ -259,9 +245,7 @@ export default function Report({ onLogout }) {
     return (
       <div className="report-empty">
         <h2>Report Not Found</h2>
-
         <p>Please select a report from the Admin Panel.</p>
-
         <Link to="/admin">Back to Admin Panel</Link>
       </div>
     );
@@ -287,6 +271,11 @@ export default function Report({ onLogout }) {
     coverAmount,
     updateAmount,
 
+    // New handover fields
+    cashCorrupt,
+    coupon,
+    cardLost,
+
     activations,
     activationRate,
     activationAmount,
@@ -295,7 +284,6 @@ export default function Report({ onLogout }) {
     manpowerRate,
     manpowerAmount,
 
-    // NEW FIELDS: Supervisor
     supervisor,
     supervisorRate,
     supervisorAmount,
@@ -322,7 +310,6 @@ export default function Report({ onLogout }) {
       ? `${formatDate(eventDate)} - ${formatDate(eventEndDate)}`
       : formatDate(eventDate);
 
-  // Supervisor amount: use the saved value, or work it out from quantity × rate
   const supervisorLineAmount =
     supervisorAmount ??
     round2(Number(supervisor ?? 0) * Number(supervisorRate ?? 0));
@@ -346,13 +333,6 @@ export default function Report({ onLogout }) {
         ? rightText
         : "-";
 
-  // ---------------------------------------------------
-  // SUPERVISOR AMOUNT IN THE INVOICE SUB TOTAL
-  //
-  // If the saved sub total already contains the supervisor amount
-  // (new backend), nothing is added again. If it does not (old
-  // reports / old backend), the supervisor amount is added here.
-  // ---------------------------------------------------
   const baseWithoutSupervisor =
     Number(licenceFee ?? 0) +
     Number(activationAmount ?? 0) +
@@ -371,22 +351,25 @@ export default function Report({ onLogout }) {
 
   const extraInTotals = INCLUDE_EXTRA_IN_TOTALS ? extraAmount : 0;
 
-  // Everything added on top of the saved invoice sub total
   const addedToSubTotal = round2(supervisorExtra + extraInTotals);
   const addedGst = addedToSubTotal * (Number(gstRate ?? 18) / 100);
 
-  const displaySubTotal = round2(Number(subTotal ?? 0) + addedToSubTotal);
+  const displaySubTotal = round2(
+    Number(subTotal ?? 0) + addedToSubTotal
+  );
+
   const displayGst = round2(Number(gst ?? 0) + addedGst);
+
   const displayInvoiceTotal = round2(
     Number(invoiceTotal ?? 0) + addedToSubTotal + addedGst
   );
+
   const displayPayable = round2(
     Number(payable ?? 0) - addedToSubTotal - addedGst
   );
 
   return (
     <div className="report-page">
-      {/* Hides the empty "(click to add)" row and the edit boxes when printing */}
       <style>{`
         @media print {
           .extra-add-row,
@@ -436,8 +419,6 @@ export default function Report({ onLogout }) {
       {/* PAYSLIP */}
 
       <div className="payslip">
-        {/* BRAND */}
-
         <div className="payslip-brand">
           <img
             src={paynthraLogo}
@@ -446,16 +427,13 @@ export default function Report({ onLogout }) {
           />
         </div>
 
-        {/* REPORT HEADING */}
-
         <div className="payslip-heading">
           <h2>PAYSLIP</h2>
-
           <h3 className="payslip-club">{clubName}</h3>
-
           <p className="payslip-date">{dateRange}</p>
-
-          <p className="report-description">Event ID: {eventId || "-"}</p>
+          <p className="report-description">
+            Event ID: {eventId || "-"}
+          </p>
         </div>
 
         {/* SUMMARY */}
@@ -490,8 +468,6 @@ export default function Report({ onLogout }) {
               <td className="report-amount">{days ?? 0}</td>
             </tr>
 
-            {/* BREAKAGE */}
-
             <tr className="bold-row">
               <td className="report-label">
                 BREAKAGE
@@ -500,12 +476,14 @@ export default function Report({ onLogout }) {
                 </small>
               </td>
 
-              <td className="report-amount">{formatMoney(breakage)}</td>
+              <td className="report-amount">
+                {formatMoney(breakage)}
+              </td>
             </tr>
           </tbody>
         </table>
 
-        {/* AMOUNT WITH PAYNTHRA */}
+        {/* AMOUNT WITH PayNthra */}
 
         <table className="payslip-table">
           <thead>
@@ -530,7 +508,44 @@ export default function Report({ onLogout }) {
             {Number(coverAmount) > 0 && (
               <tr>
                 <td className="report-label">COVER (HANDOVER)</td>
-                <td className="report-amount">{formatMoney(coverAmount)}</td>
+                <td className="report-amount">
+                  {formatMoney(coverAmount)}
+                </td>
+              </tr>
+            )}
+
+            {/* NEW HANDOVER FIELDS - BELOW COVER */}
+
+            {Number(cashCorrupt) > 0 && (
+              <tr>
+                <td className="report-label">
+                  CASH CORRUPT (HANDOVER)
+                </td>
+                <td className="report-amount">
+                  {formatMoney(cashCorrupt)}
+                </td>
+              </tr>
+            )}
+
+            {Number(coupon) > 0 && (
+              <tr>
+                <td className="report-label">
+                  COUPON (HANDOVER)
+                </td>
+                <td className="report-amount">
+                  {formatMoney(coupon)}
+                </td>
+              </tr>
+            )}
+
+            {Number(cardLost) > 0 && (
+              <tr>
+                <td className="report-label">
+                  CARD LOST (HANDOVER)
+                </td>
+                <td className="report-amount">
+                  {formatMoney(cardLost)}
+                </td>
               </tr>
             )}
 
@@ -539,34 +554,36 @@ export default function Report({ onLogout }) {
               <td className="report-amount">{formatMoney(upi)}</td>
             </tr>
 
-            {/* POS WALLET (HANDOVER) - shown only when entered, just below UPI */}
-
             {Number(posWallet) > 0 && (
               <tr>
                 <td className="report-label">POS WALLET (HANDOVER)</td>
-                <td className="report-amount">{formatMoney(posWallet)}</td>
+                <td className="report-amount">
+                  {formatMoney(posWallet)}
+                </td>
               </tr>
             )}
 
             {Number(updateAmount) > 0 && (
               <tr>
                 <td className="report-label">UPDATE AMOUNT</td>
-                <td className="report-amount">{formatMoney(updateAmount)}</td>
+                <td className="report-amount">
+                  {formatMoney(updateAmount)}
+                </td>
               </tr>
             )}
 
-            {/* SUB TOTAL */}
-
             <tr className="bold-row">
               <td className="report-label">SUB TOTAL</td>
-              <td className="report-amount">{formatMoney(paymentsTotal)}</td>
+              <td className="report-amount">
+                {formatMoney(paymentsTotal)}
+              </td>
             </tr>
-
-            {/* TOTAL */}
 
             <tr className="bold-row">
               <td className="report-label">TOTAL</td>
-              <td className="report-amount">{formatMoney(paymentsTotal)}</td>
+              <td className="report-amount">
+                {formatMoney(paymentsTotal)}
+              </td>
             </tr>
           </tbody>
         </table>
@@ -591,7 +608,9 @@ export default function Report({ onLogout }) {
                 </small>
               </td>
 
-              <td className="report-amount">{formatMoney(licenceFee)}</td>
+              <td className="report-amount">
+                {formatMoney(licenceFee)}
+              </td>
             </tr>
 
             <tr>
@@ -611,10 +630,10 @@ export default function Report({ onLogout }) {
                 {Number(manpowerRate ?? 0).toLocaleString("en-IN")})
               </td>
 
-              <td className="report-amount">{formatMoney(manpowerAmount)}</td>
+              <td className="report-amount">
+                {formatMoney(manpowerAmount)}
+              </td>
             </tr>
-
-            {/* SUPERVISOR - just below MANPOWER (see SHOW_SUPERVISOR_ALWAYS above) */}
 
             {(SHOW_SUPERVISOR_ALWAYS || Number(supervisor) > 0) && (
               <tr>
@@ -630,7 +649,10 @@ export default function Report({ onLogout }) {
             )}
 
             {extraEditing ? (
-              <tr className="extra-edit-row" data-html2canvas-ignore="true">
+              <tr
+                className="extra-edit-row"
+                data-html2canvas-ignore="true"
+              >
                 <td className="report-label">
                   {EXTRA_CHARGE_TITLE}
 
@@ -680,11 +702,15 @@ export default function Report({ onLogout }) {
                   {EXTRA_CHARGE_TITLE}
 
                   {extraFormula && (
-                    <small className="payslip-formula">({extraFormula})</small>
+                    <small className="payslip-formula">
+                      ({extraFormula})
+                    </small>
                   )}
                 </td>
 
-                <td className="report-amount">{extraDisplayValue}</td>
+                <td className="report-amount">
+                  {extraDisplayValue}
+                </td>
               </tr>
             ) : (
               <tr
@@ -693,18 +719,26 @@ export default function Report({ onLogout }) {
                 onClick={() => setExtraEditing(true)}
                 title="Click to add"
               >
-                <td colSpan="2">{EXTRA_CHARGE_TITLE} (click to add)</td>
+                <td colSpan="2">
+                  {EXTRA_CHARGE_TITLE} (click to add)
+                </td>
               </tr>
             )}
 
             <tr className="bold-row">
               <td className="report-label">SUB TOTAL</td>
-              <td className="report-amount">{formatMoney(displaySubTotal)}</td>
+              <td className="report-amount">
+                {formatMoney(displaySubTotal)}
+              </td>
             </tr>
 
             <tr>
-              <td className="report-label">GST ({gstRate ?? 18}%)</td>
-              <td className="report-amount">{formatMoney(displayGst)}</td>
+              <td className="report-label">
+                GST ({gstRate ?? 18}%)
+              </td>
+              <td className="report-amount">
+                {formatMoney(displayGst)}
+              </td>
             </tr>
 
             <tr className="bold-row">
@@ -722,8 +756,9 @@ export default function Report({ onLogout }) {
           <tbody>
             <tr className="payable-row">
               <td className="report-label">PAYABLE</td>
-
-              <td className="report-amount">{formatMoney(displayPayable)}</td>
+              <td className="report-amount">
+                {formatMoney(displayPayable)}
+              </td>
             </tr>
           </tbody>
         </table>
@@ -735,7 +770,9 @@ export default function Report({ onLogout }) {
             This report is confidential and intended for authorized use only.
           </p>
 
-          <p className="payslip-reference">Ref: {refNo || "-"}</p>
+          <p className="payslip-reference">
+            Ref: {refNo || "-"}
+          </p>
 
           <p className="payslip-reference">
             Downloaded: {formatDateTime(downloadDateTime)}
