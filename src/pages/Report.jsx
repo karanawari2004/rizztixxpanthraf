@@ -272,7 +272,7 @@ export default function Report({ onLogout }) {
     updateAmount,
 
     // New handover fields
-    cashCorrupt,
+    cardCorrupt,
     coupon,
     cardLost,
 
@@ -516,13 +516,13 @@ export default function Report({ onLogout }) {
 
             {/* NEW HANDOVER FIELDS - BELOW COVER */}
 
-            {Number(cashCorrupt) > 0 && (
+            {Number(cardCorrupt) > 0 && (
               <tr>
                 <td className="report-label">
                   CARD CORRUPT (HANDOVER)
                 </td>
                 <td className="report-amount">
-                  {formatMoney(cashCorrupt)}
+                  {formatMoney(cardCorrupt)}
                 </td>
               </tr>
             )}

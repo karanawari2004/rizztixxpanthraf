@@ -357,7 +357,7 @@ export default function Admin({
       upi: Number(upi || 0),
 
       // NEW PAYMENT FIELDS
-      cashCorrupt: Number(cardCorrupt || 0), // backend key for Card Corrupt
+      cardCorrupt: Number(cardCorrupt || 0),
       coupon: Number(coupon || 0),
       cardLost: Number(cardLost || 0),
 
@@ -381,9 +381,7 @@ export default function Admin({
 
     for (const [field, value] of Object.entries(numericValues)) {
       if (!Number.isFinite(value) || value < 0) {
-        alert(
-          `${field === "cashCorrupt" ? "cardCorrupt" : field} must be a valid non-negative number.`
-        );
+        alert(`${field} must be a valid non-negative number.`);
         return;
       }
     }
