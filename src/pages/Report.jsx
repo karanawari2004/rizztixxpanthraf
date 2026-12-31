@@ -519,7 +519,7 @@ export default function Report({ onLogout }) {
             {Number(cashCorrupt) > 0 && (
               <tr>
                 <td className="report-label">
-                  CASH CORRUPT (HANDOVER)
+                  CARD CORRUPT (HANDOVER)
                 </td>
                 <td className="report-amount">
                   {formatMoney(cashCorrupt)}

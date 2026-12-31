@@ -30,7 +30,7 @@ export default function Admin({
   const [upi, setUpi] = useState("");
 
   // NEW PAYMENT FIELDS
-  const [cashCorrupt, setCashCorrupt] = useState("");
+  const [cardCorrupt, setCardCorrupt] = useState("");
   const [coupon, setCoupon] = useState("");
   const [cardLost, setCardLost] = useState("");
 
@@ -282,7 +282,7 @@ export default function Admin({
     setUpi("");
 
     // RESET NEW PAYMENT FIELDS
-    setCashCorrupt("");
+    setCardCorrupt("");
     setCoupon("");
     setCardLost("");
 
@@ -357,7 +357,7 @@ export default function Admin({
       upi: Number(upi || 0),
 
       // NEW PAYMENT FIELDS
-      cashCorrupt: Number(cashCorrupt || 0),
+      cashCorrupt: Number(cardCorrupt || 0), // backend key for Card Corrupt
       coupon: Number(coupon || 0),
       cardLost: Number(cardLost || 0),
 
@@ -381,7 +381,9 @@ export default function Admin({
 
     for (const [field, value] of Object.entries(numericValues)) {
       if (!Number.isFinite(value) || value < 0) {
-        alert(`${field} must be a valid non-negative number.`);
+        alert(
+          `${field === "cashCorrupt" ? "cardCorrupt" : field} must be a valid non-negative number.`
+        );
         return;
       }
     }
@@ -576,7 +578,7 @@ export default function Admin({
       setUpi(String(report.upi ?? ""));
 
       // LOAD NEW PAYMENT FIELDS
-      setCashCorrupt(String(report.cashCorrupt ?? 0));
+      setCardCorrupt(String(report.cardCorrupt ?? 0));
       setCoupon(String(report.coupon ?? 0));
       setCardLost(String(report.cardLost ?? 0));
 
@@ -708,7 +710,7 @@ export default function Admin({
       upi: upi || "0",
 
       // NEW PREVIEW FIELDS
-      cashCorrupt: cashCorrupt || "0",
+      cardCorrupt: cardCorrupt || "0",
       coupon: coupon || "0",
       cardLost: cardLost || "0",
 
@@ -1108,22 +1110,22 @@ export default function Admin({
             />
           </div>
 
-          {/* NEW FIELD: CASH CORRUPT HANDOVER */}
+          {/* NEW FIELD: CARD CORRUPT HANDOVER */}
           <div className="form-group">
-            <label htmlFor="cashCorrupt">
-              Cash Corrupt (Handover)
+            <label htmlFor="cardCorrupt">
+              Card Corrupt (Handover)
             </label>
 
             <input
               type="number"
-              id="cashCorrupt"
+              id="cardCorrupt"
               min="0"
               step="0.01"
-              value={cashCorrupt}
+              value={cardCorrupt}
               onChange={(e) =>
-                setCashCorrupt(e.target.value)
+                setCardCorrupt(e.target.value)
               }
-              placeholder="Enter cash corrupt amount"
+              placeholder="Enter card corrupt amount"
             />
           </div>
 
@@ -1658,14 +1660,14 @@ export default function Admin({
                     </td>
                   </tr>
 
-                  {/* NEW: CASH CORRUPT */}
-                  {Number(previewData.cashCorrupt) > 0 && (
+                  {/* NEW: CARD CORRUPT */}
+                  {Number(previewData.cardCorrupt) > 0 && (
                     <tr>
                       <td className="report-label">
-                        CASH CORRUPT (HANDOVER)
+                        CARD CORRUPT (HANDOVER)
                       </td>
                       <td className="report-amount">
-                        {previewMoney(previewData.cashCorrupt)}
+                        {previewMoney(previewData.cardCorrupt)}
                       </td>
                     </tr>
                   )}
